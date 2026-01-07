@@ -8,10 +8,11 @@ import {
   Shuffle,
   Repeat,
   Repeat1,
-  ThumbsUp,
-  ThumbsDown,
+  Heart,
   Share2,
-  ListPlus
+  ListPlus,
+  Loader2,
+  Volume2
 } from 'lucide-react';
 import { usePlayer } from '@/context/PlayerContext';
 import { cn } from '@/lib/utils';
@@ -24,10 +25,15 @@ export function FullPlayer() {
     progress,
     isShuffled,
     repeatMode,
+    isLoading,
+    currentTime,
+    duration,
+    volume,
     togglePlay,
     nextSong,
     prevSong,
-    setProgress,
+    seek,
+    setVolume,
     toggleShuffle,
     cycleRepeat,
     minimizePlayer,
@@ -36,12 +42,15 @@ export function FullPlayer() {
 
   if (!isPlayerExpanded) return null;
 
-  const formatTime = (percentage: number) => {
-    const totalSeconds = 182; // 3:02
-    const currentSeconds = Math.floor((percentage / 100) * totalSeconds);
-    const mins = Math.floor(currentSeconds / 60);
-    const secs = currentSeconds % 60;
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
     return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  const handleSeek = (value: number[]) => {
+    const newTime = (value[0] / 100) * duration;
+    seek(newTime);
   };
 
   return (
@@ -99,21 +108,19 @@ export function FullPlayer() {
 
       {/* Actions Row */}
       <div className="flex items-center justify-between px-6 pb-4">
-        <div className="flex items-center gap-1 bg-foreground/10 rounded-full px-4 py-2">
-          <ThumbsUp className="w-5 h-5" />
-          <span className="text-sm font-medium ml-1">18k</span>
-          <div className="w-px h-4 bg-foreground/20 mx-2" />
-          <ThumbsDown className="w-5 h-5" />
-        </div>
+        <button className="flex items-center gap-1 bg-foreground/10 rounded-full px-4 py-2 hover:bg-foreground/20 transition-colors">
+          <Heart className="w-5 h-5" />
+          <span className="text-sm font-medium ml-1">Like</span>
+        </button>
         
-        <button className="flex items-center gap-2 bg-foreground/10 rounded-full px-4 py-2">
+        <button className="flex items-center gap-2 bg-foreground/10 rounded-full px-4 py-2 hover:bg-foreground/20 transition-colors">
           <ListPlus className="w-5 h-5" />
           <span className="text-sm font-medium">Save</span>
         </button>
         
-        <button className="flex items-center gap-2 bg-foreground/10 rounded-full px-4 py-2">
+        <button className="flex items-center gap-2 bg-foreground/10 rounded-full px-4 py-2 hover:bg-foreground/20 transition-colors">
           <Share2 className="w-5 h-5" />
-          <span className="text-sm font-medium">2.9k</span>
+          <span className="text-sm font-medium">Share</span>
         </button>
       </div>
 
@@ -121,15 +128,27 @@ export function FullPlayer() {
       <div className="px-6 pb-2">
         <Slider
           value={[progress]}
-          onValueChange={(value) => setProgress(value[0])}
+          onValueChange={handleSeek}
           max={100}
           step={0.1}
           className="cursor-pointer"
         />
         <div className="flex justify-between text-xs text-muted-foreground mt-2">
-          <span>{formatTime(progress)}</span>
-          <span>{currentSong.duration}</span>
+          <span>{formatTime(currentTime)}</span>
+          <span>{formatTime(duration)}</span>
         </div>
+      </div>
+
+      {/* Volume */}
+      <div className="flex items-center gap-3 px-6 pb-4">
+        <Volume2 className="w-5 h-5 text-muted-foreground" />
+        <Slider
+          value={[volume * 100]}
+          onValueChange={(value) => setVolume(value[0] / 100)}
+          max={100}
+          step={1}
+          className="flex-1"
+        />
       </div>
 
       {/* Controls */}
@@ -153,9 +172,12 @@ export function FullPlayer() {
         
         <button
           onClick={togglePlay}
-          className="w-16 h-16 flex items-center justify-center rounded-full bg-foreground text-background transition-all duration-200 hover:scale-105 active:scale-95"
+          disabled={isLoading}
+          className="w-16 h-16 flex items-center justify-center rounded-full bg-foreground text-background transition-all duration-200 hover:scale-105 active:scale-95 disabled:opacity-50"
         >
-          {isPlaying ? (
+          {isLoading ? (
+            <Loader2 className="w-8 h-8 animate-spin" />
+          ) : isPlaying ? (
             <Pause className="w-8 h-8" fill="currentColor" />
           ) : (
             <Play className="w-8 h-8 ml-1" fill="currentColor" />

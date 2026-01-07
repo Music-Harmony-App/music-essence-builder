@@ -1,9 +1,9 @@
-import { Play, Pause } from 'lucide-react';
+import { Play, Pause, Loader2 } from 'lucide-react';
 import { usePlayer } from '@/context/PlayerContext';
 import { cn } from '@/lib/utils';
 
 export function MiniPlayer() {
-  const { currentSong, isPlaying, togglePlay, expandPlayer, progress } = usePlayer();
+  const { currentSong, isPlaying, isLoading, togglePlay, expandPlayer, progress } = usePlayer();
 
   return (
     <div 
@@ -61,13 +61,17 @@ export function MiniPlayer() {
               e.stopPropagation();
               togglePlay();
             }}
+            disabled={isLoading}
             className={cn(
               "w-10 h-10 flex items-center justify-center rounded-full",
               "bg-foreground text-background",
-              "transition-all duration-200 hover:scale-105 active:scale-95"
+              "transition-all duration-200 hover:scale-105 active:scale-95",
+              "disabled:opacity-50"
             )}
           >
-            {isPlaying ? (
+            {isLoading ? (
+              <Loader2 className="w-5 h-5 animate-spin" />
+            ) : isPlaying ? (
               <Pause className="w-5 h-5" fill="currentColor" />
             ) : (
               <Play className="w-5 h-5 ml-0.5" fill="currentColor" />
