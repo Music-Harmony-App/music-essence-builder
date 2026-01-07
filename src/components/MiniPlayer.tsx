@@ -5,6 +5,8 @@ import { cn } from '@/lib/utils';
 export function MiniPlayer() {
   const { currentSong, isPlaying, isLoading, togglePlay, expandPlayer, progress } = usePlayer();
 
+  if (!currentSong) return null;
+
   return (
     <div 
       className="fixed bottom-16 left-0 right-0 z-30 px-2 pb-1"
