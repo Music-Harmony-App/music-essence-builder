@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Plus, Music, Check, Loader2 } from 'lucide-react';
-import { usePlaylists } from '@/hooks/usePlaylists';
+import { usePlaylists, useCreatePlaylist, useAddSongToPlaylist } from '@/hooks/usePlaylists';
 import { useAuth } from '@/context/AuthContext';
 import { Song } from '@/types/music';
 import { cn } from '@/lib/utils';
@@ -16,7 +16,9 @@ interface AddToPlaylistModalProps {
 
 export function AddToPlaylistModal({ isOpen, onClose, song }: AddToPlaylistModalProps) {
   const { user } = useAuth();
-  const { playlists, createPlaylist, addSongToPlaylist, isCreating, isAddingSong } = usePlaylists();
+  const { data: playlists } = usePlaylists();
+  const createPlaylistMutation = useCreatePlaylist();
+  const addSongMutation = useAddSongToPlaylist();
   const [showCreateNew, setShowCreateNew] = useState(false);
   const [newPlaylistName, setNewPlaylistName] = useState('');
   const [addedToPlaylist, setAddedToPlaylist] = useState<string | null>(null);
@@ -24,7 +26,7 @@ export function AddToPlaylistModal({ isOpen, onClose, song }: AddToPlaylistModal
   const handleAddToPlaylist = async (playlistId: string) => {
     if (!song) return;
     
-    await addSongToPlaylist({ playlistId, songId: song.id });
+    await addSongMutation.mutateAsync({ playlistId, songId: song.id });
     setAddedToPlaylist(playlistId);
     setTimeout(() => {
       onClose();
@@ -35,7 +37,7 @@ export function AddToPlaylistModal({ isOpen, onClose, song }: AddToPlaylistModal
   const handleCreatePlaylist = async () => {
     if (!newPlaylistName.trim()) return;
     
-    await createPlaylist({ name: newPlaylistName.trim() });
+    await createPlaylistMutation.mutateAsync({ name: newPlaylistName.trim() });
     setNewPlaylistName('');
     setShowCreateNew(false);
   };
@@ -93,10 +95,10 @@ export function AddToPlaylistModal({ isOpen, onClose, song }: AddToPlaylistModal
               </Button>
               <Button
                 onClick={handleCreatePlaylist}
-                disabled={!newPlaylistName.trim() || isCreating}
+                disabled={!newPlaylistName.trim() || createPlaylistMutation.isPending}
                 className="flex-1"
               >
-                {isCreating ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Create'}
+                {createPlaylistMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Create'}
               </Button>
             </div>
           </div>
@@ -116,7 +118,7 @@ export function AddToPlaylistModal({ isOpen, onClose, song }: AddToPlaylistModal
               <button
                 key={playlist.id}
                 onClick={() => handleAddToPlaylist(playlist.id)}
-                disabled={isAddingSong}
+                disabled={addSongMutation.isPending}
                 className={cn(
                   "flex items-center gap-3 w-full p-3 rounded-lg hover:bg-secondary/50 transition-colors",
                   addedToPlaylist === playlist.id && "bg-primary/20"

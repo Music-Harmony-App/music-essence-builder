@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { Header } from '@/components/Header';
 import { SongCard } from '@/components/SongCard';
-import { useListeningHistory } from '@/hooks/useListeningHistory';
+import { useListeningHistory, useClearHistory } from '@/hooks/useListeningHistory';
 import { useAuth } from '@/context/AuthContext';
 import { History, Loader2, ArrowLeft, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -11,7 +11,8 @@ import { format } from 'date-fns';
 export default function ListeningHistory() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { history, isLoading, clearHistory } = useListeningHistory();
+  const { data: history, isLoading } = useListeningHistory();
+  const clearHistoryMutation = useClearHistory();
 
   // Group history by date and convert to songs
   const groupedHistory: { [date: string]: Song[] } = {};
@@ -69,7 +70,7 @@ export default function ListeningHistory() {
           </div>
           
           {history && history.length > 0 && (
-            <Button variant="destructive" size="sm" onClick={clearHistory} className="gap-2">
+            <Button variant="destructive" size="sm" onClick={() => clearHistoryMutation.mutate()} className="gap-2">
               <Trash2 className="w-4 h-4" />
               Clear
             </Button>
