@@ -8,13 +8,15 @@ import { usePopularSongs } from '@/hooks/useSongs';
 import { usePlaylists } from '@/hooks/usePlaylists';
 import { useAuth } from '@/context/AuthContext';
 import { moods } from '@/data/mockData';
-import { MoreVertical, Loader2 } from 'lucide-react';
+import { Loader2, AlertTriangle } from 'lucide-react';
 import { Song } from '@/types/music';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function Home() {
   const [activeMood, setActiveMood] = useState<string | null>(null);
-  const { data: songs, isLoading } = usePopularSongs();
-  const { data: playlists } = usePlaylists();
+  const { data: songs, isLoading, isError, error, refetch } = usePopularSongs();
+  const { data: playlists, isLoading: playlistsLoading, isError: playlistsIsError, error: playlistsError, refetch: refetchPlaylists } = usePlaylists();
   const { user } = useAuth();
 
   // Convert Jamendo songs to our Song type
@@ -77,9 +79,30 @@ export default function Home() {
         />
         
         {isLoading ? (
-          <div className="flex items-center justify-center py-12">
-            <Loader2 className="w-8 h-8 animate-spin text-primary" />
+          <div className="mt-4 grid grid-cols-3 gap-3">
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <div key={idx} className="space-y-2">
+                <Skeleton className="aspect-square w-full rounded-2xl" />
+                <Skeleton className="h-3 w-20" />
+                <Skeleton className="h-3 w-14" />
+              </div>
+            ))}
           </div>
+        ) : isError ? (
+          <div className="mt-4 rounded-xl border border-border/40 bg-secondary/30 p-4">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="mt-0.5 h-5 w-5 text-primary" />
+              <div className="flex-1">
+                <p className="font-medium">Couldn’t load songs</p>
+                <p className="mt-1 text-sm text-muted-foreground">{error?.message || 'Please try again.'}</p>
+                <Button variant="outline" className="mt-3" onClick={() => refetch()}>
+                  Retry
+                </Button>
+              </div>
+            </div>
+          </div>
+        ) : featuredSongs.length === 0 ? (
+          <div className="mt-4 text-sm text-muted-foreground">No songs found.</div>
         ) : (
           <div className="mt-4 grid grid-cols-3 gap-3">
             {featuredSongs.map((song, idx) => (
@@ -103,45 +126,80 @@ export default function Home() {
           showArrow={false}
         />
         
-        <div className="mt-4 space-y-1">
-          {quickPicks.map((song, idx) => (
-            <div 
-              key={song.id}
-              className="flex items-center animate-fade-in opacity-0"
-              style={{ animationDelay: `${idx * 0.05}s` }}
-            >
-              <div className="flex-1">
-                <SongCard song={song} variant="list" showPlayCount />
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Your Playlists - only show if user is logged in */}
-      {user && playlists && playlists.length > 0 && (
-        <section className="px-4 py-4">
-          <SectionHeader title="Your playlists" />
-          
-          <div className="mt-4 flex gap-4 overflow-x-auto scrollbar-hide pb-2">
-            {playlists.map((playlist, idx) => (
-              <div 
-                key={playlist.id}
-                className="min-w-[140px] animate-fade-in opacity-0"
-                style={{ animationDelay: `${idx * 0.05}s` }}
-              >
-                <PlaylistCard playlist={{
-                  id: playlist.id,
-                  name: playlist.name,
-                  owner: 'You',
-                  songCount: 0,
-                  coverImages: playlist.cover_url ? [playlist.cover_url] : [],
-                }} />
+        {isLoading ? (
+          <div className="mt-4 space-y-2">
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <div key={idx} className="flex items-center gap-3">
+                <Skeleton className="h-12 w-12 rounded-lg" />
+                <div className="flex-1">
+                  <Skeleton className="h-4 w-40" />
+                  <Skeleton className="mt-2 h-3 w-24" />
+                </div>
               </div>
             ))}
           </div>
+        ) : (
+          <div className="mt-4 space-y-1">
+            {quickPicks.map((song, idx) => (
+              <div 
+                key={song.id}
+                className="flex items-center animate-fade-in opacity-0"
+                style={{ animationDelay: `${idx * 0.05}s` }}
+              >
+                <div className="flex-1">
+                  <SongCard song={song} variant="list" showPlayCount />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Your Playlists */}
+      {user && (
+        <section className="px-4 py-4">
+          <SectionHeader title="Your playlists" />
+
+          {playlistsLoading ? (
+            <div className="mt-4 flex gap-4 overflow-x-auto scrollbar-hide pb-2">
+              {Array.from({ length: 5 }).map((_, idx) => (
+                <div key={idx} className="min-w-[140px] space-y-2">
+                  <Skeleton className="aspect-square w-[140px] rounded-2xl" />
+                  <Skeleton className="h-3 w-24" />
+                </div>
+              ))}
+            </div>
+          ) : playlistsIsError ? (
+            <div className="mt-4 rounded-xl border border-border/40 bg-secondary/30 p-4">
+              <p className="text-sm text-muted-foreground">{playlistsError?.message || 'Could not load playlists.'}</p>
+              <Button variant="outline" className="mt-3" onClick={() => refetchPlaylists()}>
+                Retry
+              </Button>
+            </div>
+          ) : playlists && playlists.length > 0 ? (
+            <div className="mt-4 flex gap-4 overflow-x-auto scrollbar-hide pb-2">
+              {playlists.map((playlist, idx) => (
+                <div 
+                  key={playlist.id}
+                  className="min-w-[140px] animate-fade-in opacity-0"
+                  style={{ animationDelay: `${idx * 0.05}s` }}
+                >
+                  <PlaylistCard playlist={{
+                    id: playlist.id,
+                    name: playlist.name,
+                    owner: 'You',
+                    songCount: 0,
+                    coverImages: playlist.cover_url ? [playlist.cover_url] : [],
+                  }} />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="mt-4 text-sm text-muted-foreground">No playlists yet.</div>
+          )}
         </section>
       )}
+
 
       {/* Listen Again */}
       <section className="px-4 py-4">

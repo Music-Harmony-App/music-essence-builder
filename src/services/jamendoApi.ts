@@ -72,116 +72,73 @@ function formatTrack(track: JamendoTrack): FormattedSong {
   };
 }
 
-export async function searchTracks(query: string, limit = 20): Promise<FormattedSong[]> {
-  try {
-    const params = new URLSearchParams({
-      endpoint: 'tracks',
-      limit: limit.toString(),
-      search: query,
-    });
+async function fetchJamendo<T>(params: Record<string, string>): Promise<JamendoResponse<T>> {
+  const qs = new URLSearchParams(params);
+  const response = await fetch(`${PROXY_URL}?${qs}`);
 
-    const response = await fetch(`${PROXY_URL}?${params}`);
-    const data: JamendoResponse<JamendoTrack> = await response.json();
-
-    if (data.headers?.code !== 0) {
-      console.error('Jamendo API error:', data.headers?.error_message);
-      return [];
-    }
-
-    return data.results.map(formatTrack);
-  } catch (error) {
-    console.error('Failed to search tracks:', error);
-    return [];
+  if (!response.ok) {
+    throw new Error(`Jamendo proxy failed (${response.status})`);
   }
+
+  const data = (await response.json()) as JamendoResponse<T>;
+  if (!data?.headers || typeof data.headers.code !== 'number') {
+    throw new Error('Invalid Jamendo response');
+  }
+
+  if (data.headers.code !== 0) {
+    throw new Error(data.headers.error_message || 'Jamendo API error');
+  }
+
+  return data;
+}
+
+export async function searchTracks(query: string, limit = 20): Promise<FormattedSong[]> {
+  const data = await fetchJamendo<JamendoTrack>({
+    endpoint: 'tracks',
+    limit: limit.toString(),
+    search: query,
+  });
+
+  return data.results.map(formatTrack);
 }
 
 export async function getPopularTracks(limit = 20): Promise<FormattedSong[]> {
-  try {
-    const params = new URLSearchParams({
-      endpoint: 'tracks',
-      limit: limit.toString(),
-      order: 'popularity_week',
-    });
+  const data = await fetchJamendo<JamendoTrack>({
+    endpoint: 'tracks',
+    limit: limit.toString(),
+    order: 'popularity_week',
+  });
 
-    const response = await fetch(`${PROXY_URL}?${params}`);
-    const data: JamendoResponse<JamendoTrack> = await response.json();
-
-    if (data.headers?.code !== 0) {
-      console.error('Jamendo API error:', data.headers?.error_message);
-      return [];
-    }
-
-    return data.results.map(formatTrack);
-  } catch (error) {
-    console.error('Failed to fetch popular tracks:', error);
-    return [];
-  }
+  return data.results.map(formatTrack);
 }
 
 export async function getTracksByTag(tag: string, limit = 20): Promise<FormattedSong[]> {
-  try {
-    const params = new URLSearchParams({
-      endpoint: 'tracks',
-      limit: limit.toString(),
-      tags: tag,
-      order: 'popularity_week',
-    });
+  const data = await fetchJamendo<JamendoTrack>({
+    endpoint: 'tracks',
+    limit: limit.toString(),
+    tags: tag,
+    order: 'popularity_week',
+  });
 
-    const response = await fetch(`${PROXY_URL}?${params}`);
-    const data: JamendoResponse<JamendoTrack> = await response.json();
-
-    if (data.headers?.code !== 0) {
-      console.error('Jamendo API error:', data.headers?.error_message);
-      return [];
-    }
-
-    return data.results.map(formatTrack);
-  } catch (error) {
-    console.error('Failed to fetch tracks by tag:', error);
-    return [];
-  }
+  return data.results.map(formatTrack);
 }
 
 export async function getNewReleases(limit = 20): Promise<FormattedSong[]> {
-  try {
-    const params = new URLSearchParams({
-      endpoint: 'tracks',
-      limit: limit.toString(),
-      order: 'releasedate_desc',
-    });
+  const data = await fetchJamendo<JamendoTrack>({
+    endpoint: 'tracks',
+    limit: limit.toString(),
+    order: 'releasedate_desc',
+  });
 
-    const response = await fetch(`${PROXY_URL}?${params}`);
-    const data: JamendoResponse<JamendoTrack> = await response.json();
-
-    if (data.headers?.code !== 0) {
-      console.error('Jamendo API error:', data.headers?.error_message);
-      return [];
-    }
-
-    return data.results.map(formatTrack);
-  } catch (error) {
-    console.error('Failed to fetch new releases:', error);
-    return [];
-  }
+  return data.results.map(formatTrack);
 }
 
 export async function getTrackById(trackId: string): Promise<FormattedSong | null> {
-  try {
-    const params = new URLSearchParams({
-      endpoint: 'tracks',
-      id: trackId,
-    });
+  const data = await fetchJamendo<JamendoTrack>({
+    endpoint: 'tracks',
+    id: trackId,
+  });
 
-    const response = await fetch(`${PROXY_URL}?${params}`);
-    const data: JamendoResponse<JamendoTrack> = await response.json();
-
-    if (data.headers?.code !== 0 || data.results.length === 0) {
-      return null;
-    }
-
-    return formatTrack(data.results[0]);
-  } catch (error) {
-    console.error('Failed to fetch track:', error);
-    return null;
-  }
+  if (data.results.length === 0) return null;
+  return formatTrack(data.results[0]);
 }

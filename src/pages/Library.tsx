@@ -7,19 +7,43 @@ import { usePlaylists } from '@/hooks/usePlaylists';
 import { useLikedSongs } from '@/hooks/useLikedSongs';
 import { useListeningHistory } from '@/hooks/useListeningHistory';
 import { useAuth } from '@/context/AuthContext';
-import { Download, History, Heart, ListMusic, Podcast, Music, Loader2, Plus, LogIn } from 'lucide-react';
+import { Download, History, Heart, ListMusic, Podcast, Music, Plus, LogIn, AlertTriangle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Song } from '@/types/music';
 
 export default function Library() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { data: playlists, isLoading: playlistsLoading } = usePlaylists();
-  const { data: likedSongs, isLoading: likedLoading } = useLikedSongs();
-  const { data: history, isLoading: historyLoading } = useListeningHistory();
+
+  const {
+    data: playlists,
+    isLoading: playlistsLoading,
+    isError: playlistsIsError,
+    error: playlistsError,
+    refetch: refetchPlaylists,
+  } = usePlaylists();
+
+  const {
+    data: likedSongs,
+    isLoading: likedLoading,
+    isError: likedIsError,
+    error: likedError,
+    refetch: refetchLiked,
+  } = useLikedSongs();
+
+  const {
+    data: history,
+    isLoading: historyLoading,
+    isError: historyIsError,
+    error: historyError,
+    refetch: refetchHistory,
+  } = useListeningHistory();
 
   const isLoading = playlistsLoading || likedLoading || historyLoading;
+  const hasError = playlistsIsError || likedIsError || historyIsError;
+  const errorMessage = (playlistsError || likedError || historyError)?.message || 'Failed to load your library data.';
 
   const libraryItems = [
     { icon: History, label: 'History', count: history?.length || 0, path: '/library/history' },
@@ -64,9 +88,59 @@ export default function Library() {
     <div className="min-h-screen pb-36">
       <Header />
 
-      {isLoading ? (
-        <div className="flex items-center justify-center py-20">
-          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      {hasError ? (
+        <div className="px-4 py-10">
+          <div className="rounded-xl border border-border/40 bg-secondary/30 p-4">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="mt-0.5 h-5 w-5 text-primary" />
+              <div className="flex-1">
+                <p className="font-medium">We couldn’t load your library</p>
+                <p className="mt-1 text-sm text-muted-foreground">{errorMessage}</p>
+                <div className="mt-4 flex gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      refetchPlaylists();
+                      refetchLiked();
+                      refetchHistory();
+                    }}
+                  >
+                    Retry
+                  </Button>
+                  <Button onClick={() => navigate('/auth')}>Re-authenticate</Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : isLoading ? (
+        <div className="px-4 py-4 space-y-6">
+          <section className="grid grid-cols-2 gap-3">
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <div key={idx} className="rounded-xl border border-border/30 bg-secondary/50 p-4">
+                <div className="flex items-center gap-3">
+                  <Skeleton className="h-6 w-6 rounded-md" />
+                  <div className="flex-1">
+                    <Skeleton className="h-4 w-24" />
+                    <Skeleton className="mt-2 h-3 w-16" />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </section>
+
+          <section>
+            <Skeleton className="h-5 w-32" />
+            <div className="mt-4 grid grid-cols-2 gap-4">
+              {Array.from({ length: 4 }).map((_, idx) => (
+                <div key={idx} className="space-y-2">
+                  <Skeleton className="aspect-square w-full rounded-2xl" />
+                  <Skeleton className="h-4 w-28" />
+                  <Skeleton className="h-3 w-16" />
+                </div>
+              ))}
+            </div>
+          </section>
         </div>
       ) : (
         <>

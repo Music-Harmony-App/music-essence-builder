@@ -1,1 +1,4 @@
 project_id = "krwlevjyvjihuhkxpigl"
+
+[functions.jamendo-proxy]
+verify_jwt = false
