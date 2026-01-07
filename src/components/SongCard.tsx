@@ -1,7 +1,17 @@
-import { Play } from 'lucide-react';
-import { Song } from '@/data/mockData';
+import { useState } from 'react';
+import { Play, Heart, MoreVertical, ListPlus } from 'lucide-react';
+import { Song } from '@/types/music';
 import { usePlayer } from '@/context/PlayerContext';
+import { useAuth } from '@/context/AuthContext';
+import { useLikedSongs } from '@/hooks/useLikedSongs';
+import { AddToPlaylistModal } from '@/components/AddToPlaylistModal';
 import { cn } from '@/lib/utils';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 interface SongCardProps {
   song: Song;
@@ -10,8 +20,30 @@ interface SongCardProps {
 }
 
 export function SongCard({ song, showPlayCount, variant = 'grid' }: SongCardProps) {
-  const { playSong, currentSong, isPlaying } = usePlayer();
-  const isCurrentSong = currentSong.id === song.id;
+  const { playSong, currentSong, isPlaying, progress } = usePlayer();
+  const { user } = useAuth();
+  const { likedSongs, likeSong, unlikeSong } = useLikedSongs();
+  const [showPlaylistModal, setShowPlaylistModal] = useState(false);
+  
+  const isCurrentSong = currentSong?.id === song.id;
+  const isLiked = likedSongs?.some(ls => ls.song_id === song.id);
+
+  const handleLike = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!user) return;
+    
+    if (isLiked) {
+      const likedSong = likedSongs?.find(ls => ls.song_id === song.id);
+      if (likedSong) unlikeSong(likedSong.id);
+    } else {
+      likeSong(song.id);
+    }
+  };
+
+  const handleAddToPlaylist = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setShowPlaylistModal(true);
+  };
 
   if (variant === 'list') {
     return (
@@ -64,48 +96,94 @@ export function SongCard({ song, showPlayCount, variant = 'grid' }: SongCardProp
             {song.plays}
           </span>
         )}
+
+        {/* Actions menu */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+            <button className="p-2 opacity-0 group-hover:opacity-100 hover:bg-secondary rounded-full transition-all">
+              <MoreVertical className="w-4 h-4" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={handleLike}>
+              <Heart className={cn("w-4 h-4 mr-2", isLiked && "fill-primary text-primary")} />
+              {isLiked ? 'Unlike' : 'Like'}
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={handleAddToPlaylist}>
+              <ListPlus className="w-4 h-4 mr-2" />
+              Add to playlist
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        <AddToPlaylistModal
+          isOpen={showPlaylistModal}
+          onClose={() => setShowPlaylistModal(false)}
+          song={song}
+        />
       </button>
     );
   }
 
   return (
-    <button
-      onClick={() => playSong(song)}
-      className="group flex flex-col gap-2 card-hover"
-    >
-      <div className="relative aspect-square rounded-xl overflow-hidden bg-secondary">
-        <img
-          src={song.albumArt}
-          alt={song.title}
-          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-        />
-        
-        {/* Play overlay */}
-        <div className="absolute inset-0 bg-background/40 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center">
-          <div className="w-12 h-12 rounded-full bg-foreground flex items-center justify-center transform scale-90 group-hover:scale-100 transition-transform">
-            <Play className="w-6 h-6 text-background ml-0.5" fill="currentColor" />
+    <>
+      <button
+        onClick={() => playSong(song)}
+        className="group flex flex-col gap-2 card-hover relative"
+      >
+        <div className="relative aspect-square rounded-xl overflow-hidden bg-secondary">
+          <img
+            src={song.albumArt}
+            alt={song.title}
+            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+          />
+          
+          {/* Play overlay */}
+          <div className="absolute inset-0 bg-background/40 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center">
+            <div className="w-12 h-12 rounded-full bg-foreground flex items-center justify-center transform scale-90 group-hover:scale-100 transition-transform">
+              <Play className="w-6 h-6 text-background ml-0.5" fill="currentColor" />
+            </div>
           </div>
-        </div>
 
-        {/* Progress indicator for current song */}
-        {isCurrentSong && (
-          <div className="absolute bottom-0 left-0 right-0 h-1 bg-background/30">
-            <div className="h-full bg-primary w-1/3" />
-          </div>
-        )}
-      </div>
-      
-      <div className="text-left px-1">
-        <p className={cn(
-          "text-sm font-medium truncate",
-          isCurrentSong ? "text-primary" : "text-foreground"
-        )}>
-          {song.title}
-        </p>
-        <p className="text-xs text-muted-foreground truncate">
-          {song.artist}
-        </p>
-      </div>
-    </button>
+          {/* Like button */}
+          {user && (
+            <button
+              onClick={handleLike}
+              className="absolute top-2 right-2 p-1.5 bg-background/60 backdrop-blur-sm rounded-full opacity-0 group-hover:opacity-100 transition-opacity hover:scale-110"
+            >
+              <Heart className={cn("w-4 h-4", isLiked && "fill-primary text-primary")} />
+            </button>
+          )}
+
+          {/* Progress indicator for current song */}
+          {isCurrentSong && (
+            <div className="absolute bottom-0 left-0 right-0 h-1 bg-background/30">
+              <div 
+                className="h-full bg-primary transition-all duration-300" 
+                style={{ width: `${progress}%` }}
+              />
+            </div>
+          )}
+        </div>
+        
+        <div className="text-left px-1">
+          <p className={cn(
+            "text-sm font-medium truncate",
+            isCurrentSong ? "text-primary" : "text-foreground"
+          )}>
+            {song.title}
+          </p>
+          <p className="text-xs text-muted-foreground truncate">
+            {song.artist}
+          </p>
+        </div>
+      </button>
+
+      <AddToPlaylistModal
+        isOpen={showPlaylistModal}
+        onClose={() => setShowPlaylistModal(false)}
+        song={song}
+      />
+    </>
   );
 }
