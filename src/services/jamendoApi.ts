@@ -1,7 +1,7 @@
 // Jamendo API service for fetching free, legal music
-// Base URL for Jamendo API v3.0
-const JAMENDO_API_BASE = 'https://api.jamendo.com/v3.0';
-const CLIENT_ID = 'b6747d04'; // Public client ID for Jamendo
+// Use Supabase edge function as proxy to avoid CORS issues
+const SUPABASE_URL = 'https://krwlevjyvjihuhkxpigl.supabase.co';
+const PROXY_URL = `${SUPABASE_URL}/functions/v1/jamendo-proxy`;
 
 export interface JamendoTrack {
   id: string;
@@ -75,19 +75,16 @@ function formatTrack(track: JamendoTrack): FormattedSong {
 export async function searchTracks(query: string, limit = 20): Promise<FormattedSong[]> {
   try {
     const params = new URLSearchParams({
-      client_id: CLIENT_ID,
-      format: 'json',
+      endpoint: 'tracks',
       limit: limit.toString(),
       search: query,
-      include: 'musicinfo',
-      audioformat: 'mp32',
     });
 
-    const response = await fetch(`${JAMENDO_API_BASE}/tracks/?${params}`);
+    const response = await fetch(`${PROXY_URL}?${params}`);
     const data: JamendoResponse<JamendoTrack> = await response.json();
 
-    if (data.headers.code !== 0) {
-      console.error('Jamendo API error:', data.headers.error_message);
+    if (data.headers?.code !== 0) {
+      console.error('Jamendo API error:', data.headers?.error_message);
       return [];
     }
 
@@ -101,19 +98,16 @@ export async function searchTracks(query: string, limit = 20): Promise<Formatted
 export async function getPopularTracks(limit = 20): Promise<FormattedSong[]> {
   try {
     const params = new URLSearchParams({
-      client_id: CLIENT_ID,
-      format: 'json',
+      endpoint: 'tracks',
       limit: limit.toString(),
       order: 'popularity_week',
-      include: 'musicinfo',
-      audioformat: 'mp32',
     });
 
-    const response = await fetch(`${JAMENDO_API_BASE}/tracks/?${params}`);
+    const response = await fetch(`${PROXY_URL}?${params}`);
     const data: JamendoResponse<JamendoTrack> = await response.json();
 
-    if (data.headers.code !== 0) {
-      console.error('Jamendo API error:', data.headers.error_message);
+    if (data.headers?.code !== 0) {
+      console.error('Jamendo API error:', data.headers?.error_message);
       return [];
     }
 
@@ -127,20 +121,17 @@ export async function getPopularTracks(limit = 20): Promise<FormattedSong[]> {
 export async function getTracksByTag(tag: string, limit = 20): Promise<FormattedSong[]> {
   try {
     const params = new URLSearchParams({
-      client_id: CLIENT_ID,
-      format: 'json',
+      endpoint: 'tracks',
       limit: limit.toString(),
       tags: tag,
       order: 'popularity_week',
-      include: 'musicinfo',
-      audioformat: 'mp32',
     });
 
-    const response = await fetch(`${JAMENDO_API_BASE}/tracks/?${params}`);
+    const response = await fetch(`${PROXY_URL}?${params}`);
     const data: JamendoResponse<JamendoTrack> = await response.json();
 
-    if (data.headers.code !== 0) {
-      console.error('Jamendo API error:', data.headers.error_message);
+    if (data.headers?.code !== 0) {
+      console.error('Jamendo API error:', data.headers?.error_message);
       return [];
     }
 
@@ -154,19 +145,16 @@ export async function getTracksByTag(tag: string, limit = 20): Promise<Formatted
 export async function getNewReleases(limit = 20): Promise<FormattedSong[]> {
   try {
     const params = new URLSearchParams({
-      client_id: CLIENT_ID,
-      format: 'json',
+      endpoint: 'tracks',
       limit: limit.toString(),
       order: 'releasedate_desc',
-      include: 'musicinfo',
-      audioformat: 'mp32',
     });
 
-    const response = await fetch(`${JAMENDO_API_BASE}/tracks/?${params}`);
+    const response = await fetch(`${PROXY_URL}?${params}`);
     const data: JamendoResponse<JamendoTrack> = await response.json();
 
-    if (data.headers.code !== 0) {
-      console.error('Jamendo API error:', data.headers.error_message);
+    if (data.headers?.code !== 0) {
+      console.error('Jamendo API error:', data.headers?.error_message);
       return [];
     }
 
@@ -180,17 +168,14 @@ export async function getNewReleases(limit = 20): Promise<FormattedSong[]> {
 export async function getTrackById(trackId: string): Promise<FormattedSong | null> {
   try {
     const params = new URLSearchParams({
-      client_id: CLIENT_ID,
-      format: 'json',
+      endpoint: 'tracks',
       id: trackId,
-      include: 'musicinfo',
-      audioformat: 'mp32',
     });
 
-    const response = await fetch(`${JAMENDO_API_BASE}/tracks/?${params}`);
+    const response = await fetch(`${PROXY_URL}?${params}`);
     const data: JamendoResponse<JamendoTrack> = await response.json();
 
-    if (data.headers.code !== 0 || data.results.length === 0) {
+    if (data.headers?.code !== 0 || data.results.length === 0) {
       return null;
     }
 
