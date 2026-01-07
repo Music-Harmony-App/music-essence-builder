@@ -15,9 +15,9 @@ import { Song } from '@/types/music';
 export default function Library() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { playlists, isLoading: playlistsLoading } = usePlaylists();
-  const { likedSongs, isLoading: likedLoading } = useLikedSongs();
-  const { history, isLoading: historyLoading } = useListeningHistory();
+  const { data: playlists, isLoading: playlistsLoading } = usePlaylists();
+  const { data: likedSongs, isLoading: likedLoading } = useLikedSongs();
+  const { data: history, isLoading: historyLoading } = useListeningHistory();
 
   const isLoading = playlistsLoading || likedLoading || historyLoading;
 

@@ -11,7 +11,7 @@ import { Song } from '@/types/music';
 export default function LikedSongs() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { likedSongs, isLoading } = useLikedSongs();
+  const { data: likedSongs, isLoading } = useLikedSongs();
   const { playSong } = usePlayer();
 
   // Convert liked songs to displayable format

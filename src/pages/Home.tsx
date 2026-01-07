@@ -4,7 +4,7 @@ import { MoodChip } from '@/components/MoodChip';
 import { SongCard } from '@/components/SongCard';
 import { SectionHeader } from '@/components/SectionHeader';
 import { PlaylistCard } from '@/components/PlaylistCard';
-import { useSongs } from '@/hooks/useSongs';
+import { usePopularSongs } from '@/hooks/useSongs';
 import { usePlaylists } from '@/hooks/usePlaylists';
 import { useAuth } from '@/context/AuthContext';
 import { moods } from '@/data/mockData';
@@ -13,48 +13,43 @@ import { Song } from '@/types/music';
 
 export default function Home() {
   const [activeMood, setActiveMood] = useState<string | null>(null);
-  const { songs, isLoading } = useSongs();
-  const { playlists } = usePlaylists();
+  const { data: songs, isLoading } = usePopularSongs();
+  const { data: playlists } = usePlaylists();
   const { user } = useAuth();
 
   // Convert Jamendo songs to our Song type
   const featuredSongs: Song[] = songs?.slice(0, 6).map(s => ({
     id: s.id,
-    title: s.name,
-    artist: s.artist_name,
-    album: s.album_name || 'Single',
-    duration: formatDuration(s.duration),
-    albumArt: s.image || s.album_image || 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=300&h=300&fit=crop',
-    audioUrl: s.audio,
+    title: s.title,
+    artist: s.artist,
+    album: s.album || 'Single',
+    duration: s.duration,
+    albumArt: s.albumArt,
+    audioUrl: s.audioUrl,
     plays: `${Math.floor(Math.random() * 1000)}K`,
   })) || [];
 
   const quickPicks: Song[] = songs?.slice(6, 12).map(s => ({
     id: s.id,
-    title: s.name,
-    artist: s.artist_name,
-    album: s.album_name || 'Single',
-    duration: formatDuration(s.duration),
-    albumArt: s.image || s.album_image || 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=300&h=300&fit=crop',
-    audioUrl: s.audio,
+    title: s.title,
+    artist: s.artist,
+    album: s.album || 'Single',
+    duration: s.duration,
+    albumArt: s.albumArt,
+    audioUrl: s.audioUrl,
     plays: `${Math.floor(Math.random() * 500)}K`,
   })) || [];
 
   const listenAgain: Song[] = songs?.slice(12, 16).map(s => ({
     id: s.id,
-    title: s.name,
-    artist: s.artist_name,
-    album: s.album_name || 'Single',
-    duration: formatDuration(s.duration),
-    albumArt: s.image || s.album_image || 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=300&h=300&fit=crop',
-    audioUrl: s.audio,
+    title: s.title,
+    artist: s.artist,
+    album: s.album || 'Single',
+    duration: s.duration,
+    albumArt: s.albumArt,
+    audioUrl: s.audioUrl,
   })) || [];
 
-  function formatDuration(seconds: number): string {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
-  }
 
   return (
     <div className="min-h-screen pb-36">

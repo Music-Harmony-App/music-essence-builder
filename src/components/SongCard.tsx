@@ -3,7 +3,7 @@ import { Play, Heart, MoreVertical, ListPlus } from 'lucide-react';
 import { Song } from '@/types/music';
 import { usePlayer } from '@/context/PlayerContext';
 import { useAuth } from '@/context/AuthContext';
-import { useLikedSongs } from '@/hooks/useLikedSongs';
+import { useLikedSongs, useLikeSong, useUnlikeSong } from '@/hooks/useLikedSongs';
 import { AddToPlaylistModal } from '@/components/AddToPlaylistModal';
 import { cn } from '@/lib/utils';
 import {
@@ -22,7 +22,9 @@ interface SongCardProps {
 export function SongCard({ song, showPlayCount, variant = 'grid' }: SongCardProps) {
   const { playSong, currentSong, isPlaying, progress } = usePlayer();
   const { user } = useAuth();
-  const { likedSongs, likeSong, unlikeSong } = useLikedSongs();
+  const { data: likedSongs } = useLikedSongs();
+  const likeSongMutation = useLikeSong();
+  const unlikeSongMutation = useUnlikeSong();
   const [showPlaylistModal, setShowPlaylistModal] = useState(false);
   
   const isCurrentSong = currentSong?.id === song.id;
@@ -33,10 +35,9 @@ export function SongCard({ song, showPlayCount, variant = 'grid' }: SongCardProp
     if (!user) return;
     
     if (isLiked) {
-      const likedSong = likedSongs?.find(ls => ls.song_id === song.id);
-      if (likedSong) unlikeSong(likedSong.id);
+      unlikeSongMutation.mutate(song.id);
     } else {
-      likeSong(song.id);
+      likeSongMutation.mutate(song.id);
     }
   };
 

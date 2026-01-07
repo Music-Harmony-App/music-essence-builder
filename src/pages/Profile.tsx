@@ -15,9 +15,9 @@ import { usePlaylists } from '@/hooks/usePlaylists';
 export default function Profile() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
-  const { likedSongs } = useLikedSongs();
-  const { history } = useListeningHistory();
-  const { playlists } = usePlaylists();
+  const { data: likedSongs } = useLikedSongs();
+  const { data: history } = useListeningHistory();
+  const { data: playlists } = usePlaylists();
   
   const [username, setUsername] = useState('');
   const [avatarUrl, setAvatarUrl] = useState('');
