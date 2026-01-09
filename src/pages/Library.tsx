@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Header } from '@/components/Header';
 import { PlaylistCard } from '@/components/PlaylistCard';
 import { SongCard } from '@/components/SongCard';
 import { SectionHeader } from '@/components/SectionHeader';
+import { CreatePlaylistModal } from '@/components/CreatePlaylistModal';
 import { usePlaylists } from '@/hooks/usePlaylists';
 import { useLikedSongs } from '@/hooks/useLikedSongs';
 import { useListeningHistory } from '@/hooks/useListeningHistory';
@@ -16,6 +18,7 @@ import { Song } from '@/types/music';
 export default function Library() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [showCreatePlaylist, setShowCreatePlaylist] = useState(false);
 
   const {
     data: playlists,
@@ -176,7 +179,7 @@ export default function Library() {
           <section className="px-4 py-4">
             <div className="flex items-center justify-between mb-4">
               <SectionHeader title="Your playlists" />
-              <Button variant="ghost" size="sm" className="gap-1">
+              <Button variant="ghost" size="sm" className="gap-1" onClick={() => setShowCreatePlaylist(true)}>
                 <Plus className="w-4 h-4" />
                 New
               </Button>
@@ -226,6 +229,8 @@ export default function Library() {
               </div>
             </section>
           )}
+
+          <CreatePlaylistModal isOpen={showCreatePlaylist} onClose={() => setShowCreatePlaylist(false)} />
         </>
       )}
     </div>

@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useRef, useEffect, ReactNode, useCallback } from 'react';
-import { FormattedSong } from '@/services/jamendoApi';
+import { FormattedSong } from '@/services/youtubeApi';
 
 export interface Song {
   id: string;
