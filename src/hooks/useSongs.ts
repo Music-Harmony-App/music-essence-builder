@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { getPopularTracks, searchTracks, getTracksByTag, getNewReleases } from '@/services/jamendoApi';
+import { getPopularTracks, searchTracks, getTracksByTag, getNewReleases } from '@/services/youtubeApi';
 
 export function usePopularSongs(limit = 20) {
   return useQuery({

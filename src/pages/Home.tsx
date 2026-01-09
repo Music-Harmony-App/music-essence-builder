@@ -4,17 +4,19 @@ import { MoodChip } from '@/components/MoodChip';
 import { SongCard } from '@/components/SongCard';
 import { SectionHeader } from '@/components/SectionHeader';
 import { PlaylistCard } from '@/components/PlaylistCard';
+import { CreatePlaylistModal } from '@/components/CreatePlaylistModal';
 import { usePopularSongs } from '@/hooks/useSongs';
 import { usePlaylists } from '@/hooks/usePlaylists';
 import { useAuth } from '@/context/AuthContext';
 import { moods } from '@/data/mockData';
-import { Loader2, AlertTriangle } from 'lucide-react';
+import { AlertTriangle, Plus } from 'lucide-react';
 import { Song } from '@/types/music';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function Home() {
   const [activeMood, setActiveMood] = useState<string | null>(null);
+  const [showCreatePlaylist, setShowCreatePlaylist] = useState(false);
   const { data: songs, isLoading, isError, error, refetch } = usePopularSongs();
   const { data: playlists, isLoading: playlistsLoading, isError: playlistsIsError, error: playlistsError, refetch: refetchPlaylists } = usePlaylists();
   const { user } = useAuth();
@@ -158,7 +160,13 @@ export default function Home() {
       {/* Your Playlists */}
       {user && (
         <section className="px-4 py-4">
-          <SectionHeader title="Your playlists" />
+          <div className="flex items-center justify-between mb-4">
+            <SectionHeader title="Your playlists" />
+            <Button variant="ghost" size="sm" className="gap-1" onClick={() => setShowCreatePlaylist(true)}>
+              <Plus className="w-4 h-4" />
+              New
+            </Button>
+          </div>
 
           {playlistsLoading ? (
             <div className="mt-4 flex gap-4 overflow-x-auto scrollbar-hide pb-2">
@@ -217,6 +225,8 @@ export default function Home() {
           ))}
         </div>
       </section>
+
+      <CreatePlaylistModal isOpen={showCreatePlaylist} onClose={() => setShowCreatePlaylist(false)} />
     </div>
   );
 }

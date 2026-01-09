@@ -7,7 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { SongCard } from '@/components/SongCard';
 import { useSearchSongs, usePopularSongs } from '@/hooks/useSongs';
 import { usePlayer } from '@/context/PlayerContext';
-import { FormattedSong } from '@/services/jamendoApi';
+import { FormattedSong } from '@/services/youtubeApi';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const RECENT_SEARCHES_KEY = 'music-app-recent-searches';
