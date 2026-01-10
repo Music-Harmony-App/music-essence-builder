@@ -269,6 +269,7 @@ export type Database = {
           id: string
           jamendo_id: string | null
           title: string
+          youtube_id: string | null
         }
         Insert: {
           album_art_url?: string | null
@@ -280,6 +281,7 @@ export type Database = {
           id?: string
           jamendo_id?: string | null
           title: string
+          youtube_id?: string | null
         }
         Update: {
           album_art_url?: string | null
@@ -291,6 +293,7 @@ export type Database = {
           id?: string
           jamendo_id?: string | null
           title?: string
+          youtube_id?: string | null
         }
         Relationships: [
           {

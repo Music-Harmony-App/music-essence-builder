@@ -12,11 +12,16 @@ import {
   Share2,
   ListPlus,
   Loader2,
-  Volume2
+  Volume2,
+  AlertCircle,
+  Video,
+  Music
 } from 'lucide-react';
 import { usePlayer } from '@/context/PlayerContext';
 import { cn } from '@/lib/utils';
 import { Slider } from '@/components/ui/slider';
+
+const PLACEHOLDER_IMAGE = 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=400&h=400&fit=crop';
 
 export function FullPlayer() {
   const {
@@ -29,6 +34,8 @@ export function FullPlayer() {
     currentTime,
     duration,
     volume,
+    isVideoMode,
+    playerError,
     togglePlay,
     nextSong,
     prevSong,
@@ -38,9 +45,11 @@ export function FullPlayer() {
     cycleRepeat,
     minimizePlayer,
     isPlayerExpanded,
+    toggleVideoMode,
+    clearError,
   } = usePlayer();
 
-  if (!isPlayerExpanded) return null;
+  if (!isPlayerExpanded || !currentSong) return null;
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -53,11 +62,13 @@ export function FullPlayer() {
     seek(newTime);
   };
 
+  const albumArt = currentSong.albumArt || PLACEHOLDER_IMAGE;
+
   return (
     <div 
-      className="fixed inset-0 z-50 animate-slide-up"
+      className="fixed inset-0 z-50 animate-slide-up overflow-y-auto"
       style={{
-        background: `linear-gradient(180deg, hsl(220 30% 20%) 0%, hsl(220 25% 12%) 100%)`,
+        background: `linear-gradient(180deg, hsl(var(--muted)) 0%, hsl(var(--background)) 100%)`,
       }}
     >
       {/* Header */}
@@ -69,23 +80,52 @@ export function FullPlayer() {
           <ChevronDown className="w-6 h-6" />
         </button>
         
-        <div className="flex items-center gap-2 px-4 py-1.5 bg-foreground/10 rounded-full">
-          <span className="text-sm font-medium">Song</span>
-          <span className="text-sm text-muted-foreground">Video</span>
-        </div>
+        <button 
+          onClick={toggleVideoMode}
+          className="flex items-center gap-2 px-4 py-1.5 bg-foreground/10 rounded-full hover:bg-foreground/20 transition-colors"
+        >
+          {isVideoMode ? (
+            <>
+              <Video className="w-4 h-4 text-primary" />
+              <span className="text-sm font-medium text-primary">Video</span>
+            </>
+          ) : (
+            <>
+              <Music className="w-4 h-4" />
+              <span className="text-sm font-medium">Song</span>
+            </>
+          )}
+        </button>
         
         <button className="p-2 hover:bg-foreground/10 rounded-full transition-colors">
           <MoreVertical className="w-6 h-6" />
         </button>
       </div>
 
+      {/* Error Banner */}
+      {playerError && (
+        <div className="mx-6 mb-4 p-4 bg-destructive/20 border border-destructive/30 rounded-xl flex items-center gap-3">
+          <AlertCircle className="w-5 h-5 text-destructive flex-shrink-0" />
+          <p className="text-sm text-destructive flex-1">{playerError}</p>
+          <button 
+            onClick={clearError}
+            className="text-xs text-destructive hover:text-destructive/80 underline"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
       {/* Album Art */}
       <div className="flex-1 flex items-center justify-center px-8 py-6">
         <div className="relative w-full max-w-sm aspect-square rounded-2xl overflow-hidden shadow-2xl animate-scale-in">
           <img
-            src={currentSong.albumArt}
+            src={albumArt}
             alt={currentSong.title}
             className="w-full h-full object-cover"
+            onError={(e) => {
+              (e.target as HTMLImageElement).src = PLACEHOLDER_IMAGE;
+            }}
           />
           {/* Fullscreen button overlay */}
           <button className="absolute bottom-4 right-4 p-2 bg-background/50 backdrop-blur-sm rounded-lg">
@@ -143,8 +183,8 @@ export function FullPlayer() {
       <div className="flex items-center gap-3 px-6 pb-4">
         <Volume2 className="w-5 h-5 text-muted-foreground" />
         <Slider
-          value={[volume * 100]}
-          onValueChange={(value) => setVolume(value[0] / 100)}
+          value={[volume]}
+          onValueChange={(value) => setVolume(value[0])}
           max={100}
           step={1}
           className="flex-1"

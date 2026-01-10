@@ -66,14 +66,59 @@ function formatViewCount(count: string): string {
   return count;
 }
 
+// Clean up song titles by removing common YouTube suffixes
+function cleanSongTitle(title: string): string {
+  const patterns = [
+    /\s*\(Official\s*(Music\s*)?Video\)/gi,
+    /\s*\[Official\s*(Music\s*)?Video\]/gi,
+    /\s*\(Official\s*Audio\)/gi,
+    /\s*\[Official\s*Audio\]/gi,
+    /\s*\(Lyric\s*Video\)/gi,
+    /\s*\[Lyric\s*Video\]/gi,
+    /\s*\(Lyrics\)/gi,
+    /\s*\[Lyrics\]/gi,
+    /\s*\(Visualizer\)/gi,
+    /\s*\[Visualizer\]/gi,
+    /\s*\(Audio\)/gi,
+    /\s*\[Audio\]/gi,
+    /\s*\(HD\)/gi,
+    /\s*\[HD\]/gi,
+    /\s*\(HQ\)/gi,
+    /\s*\[HQ\]/gi,
+    /\s*\(4K\)/gi,
+    /\s*\[4K\]/gi,
+    /\s*\|\s*Official\s*(Music\s*)?Video/gi,
+    /\s*-\s*Official\s*(Music\s*)?Video/gi,
+    /\s*ft\.\s*/gi,
+    /\s*feat\.\s*/gi,
+  ];
+  
+  let cleaned = title;
+  for (const pattern of patterns) {
+    cleaned = cleaned.replace(pattern, ' ');
+  }
+  
+  // Clean up extra spaces
+  return cleaned.replace(/\s+/g, ' ').trim();
+}
+
+// Clean up artist name
+function cleanArtistName(channelTitle: string): string {
+  return channelTitle
+    .replace(/ - Topic$/, '')
+    .replace(/VEVO$/i, '')
+    .replace(/Official$/i, '')
+    .trim();
+}
+
 function formatVideo(video: YouTubeVideo): FormattedSong {
   const videoId = typeof video.id === 'string' ? video.id : (video.id as any)?.videoId || '';
   const duration = parseDuration(video.contentDetails?.duration || '');
   
   return {
     id: `yt-${videoId}`,
-    title: video.snippet.title,
-    artist: video.snippet.channelTitle.replace(/ - Topic$/, ''),
+    title: cleanSongTitle(video.snippet.title),
+    artist: cleanArtistName(video.snippet.channelTitle),
     album: 'YouTube Music',
     duration: duration.formatted,
     durationSeconds: duration.seconds,
