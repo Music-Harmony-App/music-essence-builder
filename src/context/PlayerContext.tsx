@@ -10,6 +10,7 @@ export interface Song {
   durationSeconds?: number;
   albumArt: string;
   audioUrl?: string;
+  youtubeId?: string;
   plays?: string;
 }
 
@@ -24,6 +25,8 @@ interface PlayerContextType {
   repeatMode: 'off' | 'all' | 'one';
   isPlayerExpanded: boolean;
   isLoading: boolean;
+  isVideoMode: boolean;
+  playerError: string | null;
   queue: Song[];
   play: () => void;
   pause: () => void;
@@ -42,12 +45,46 @@ interface PlayerContextType {
   addToQueue: (song: Song) => void;
   clearQueue: () => void;
   setQueue: (songs: Song[]) => void;
+  toggleVideoMode: () => void;
+  clearError: () => void;
 }
 
 const PlayerContext = createContext<PlayerContextType | undefined>(undefined);
 
+// YouTube IFrame API loader
+let ytApiLoaded = false;
+let ytApiLoadPromise: Promise<void> | null = null;
+
+function loadYouTubeAPI(): Promise<void> {
+  if (ytApiLoaded) return Promise.resolve();
+  if (ytApiLoadPromise) return ytApiLoadPromise;
+
+  ytApiLoadPromise = new Promise((resolve) => {
+    if (window.YT && window.YT.Player) {
+      ytApiLoaded = true;
+      resolve();
+      return;
+    }
+
+    window.onYouTubeIframeAPIReady = () => {
+      ytApiLoaded = true;
+      resolve();
+    };
+
+    const tag = document.createElement('script');
+    tag.src = 'https://www.youtube.com/iframe_api';
+    const firstScriptTag = document.getElementsByTagName('script')[0];
+    firstScriptTag.parentNode?.insertBefore(tag, firstScriptTag);
+  });
+
+  return ytApiLoadPromise;
+}
+
 export function PlayerProvider({ children }: { children: ReactNode }) {
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const playerRef = useRef<YT.Player | null>(null);
+  const playerContainerRef = useRef<HTMLDivElement | null>(null);
+  const timeUpdateIntervalRef = useRef<number | null>(null);
+  
   const [currentSong, setCurrentSong] = useState<Song | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [progress, setProgressState] = useState(0);
@@ -58,93 +95,182 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [repeatMode, setRepeatMode] = useState<'off' | 'all' | 'one'>('off');
   const [isPlayerExpanded, setIsPlayerExpanded] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isVideoMode, setIsVideoMode] = useState(false);
+  const [playerError, setPlayerError] = useState<string | null>(null);
   const [queue, setQueueState] = useState<Song[]>([]);
+  const [isPlayerReady, setIsPlayerReady] = useState(false);
 
-  // Initialize audio element
+  // Extract YouTube ID from song
+  const getYouTubeId = useCallback((song: Song | null): string | null => {
+    if (!song) return null;
+    if (song.youtubeId) return song.youtubeId;
+    if (song.id.startsWith('yt-')) return song.id.replace('yt-', '');
+    return null;
+  }, []);
+
+  // Initialize YouTube Player
   useEffect(() => {
-    audioRef.current = new Audio();
-    audioRef.current.volume = volume / 100;
-
-    const audio = audioRef.current;
-
-    const handleTimeUpdate = () => {
-      if (audio.duration) {
-        setCurrentTime(audio.currentTime);
-        setProgressState((audio.currentTime / audio.duration) * 100);
+    const initPlayer = async () => {
+      await loadYouTubeAPI();
+      
+      // Create container for YouTube player
+      if (!playerContainerRef.current) {
+        const container = document.createElement('div');
+        container.id = 'youtube-player-container';
+        container.style.cssText = 'position: fixed; bottom: -9999px; left: -9999px; width: 1px; height: 1px; overflow: hidden;';
+        document.body.appendChild(container);
+        
+        const playerDiv = document.createElement('div');
+        playerDiv.id = 'youtube-player';
+        container.appendChild(playerDiv);
+        playerContainerRef.current = container;
       }
+
+      // Create player
+      playerRef.current = new window.YT.Player('youtube-player', {
+        height: '1',
+        width: '1',
+        playerVars: {
+          autoplay: 0,
+          controls: 0,
+          disablekb: 1,
+          enablejsapi: 1,
+          fs: 0,
+          iv_load_policy: 3,
+          modestbranding: 1,
+          playsinline: 1,
+          rel: 0,
+        },
+        events: {
+          onReady: () => {
+            setIsPlayerReady(true);
+            if (playerRef.current) {
+              playerRef.current.setVolume(volume);
+            }
+          },
+          onStateChange: handleStateChange,
+          onError: handleError,
+        },
+      });
     };
 
-    const handleLoadedMetadata = () => {
-      setDuration(audio.duration);
-      setIsLoading(false);
-    };
-
-    const handleEnded = () => {
-      if (repeatMode === 'one') {
-        audio.currentTime = 0;
-        audio.play();
-      } else {
-        nextSongInternal();
-      }
-    };
-
-    const handleError = (e: Event) => {
-      console.error('Audio error:', e);
-      setIsLoading(false);
-      setIsPlaying(false);
-    };
-
-    const handleWaiting = () => setIsLoading(true);
-    const handleCanPlay = () => setIsLoading(false);
-
-    audio.addEventListener('timeupdate', handleTimeUpdate);
-    audio.addEventListener('loadedmetadata', handleLoadedMetadata);
-    audio.addEventListener('ended', handleEnded);
-    audio.addEventListener('error', handleError);
-    audio.addEventListener('waiting', handleWaiting);
-    audio.addEventListener('canplay', handleCanPlay);
+    initPlayer();
 
     return () => {
-      audio.removeEventListener('timeupdate', handleTimeUpdate);
-      audio.removeEventListener('loadedmetadata', handleLoadedMetadata);
-      audio.removeEventListener('ended', handleEnded);
-      audio.removeEventListener('error', handleError);
-      audio.removeEventListener('waiting', handleWaiting);
-      audio.removeEventListener('canplay', handleCanPlay);
-      audio.pause();
+      if (timeUpdateIntervalRef.current) {
+        clearInterval(timeUpdateIntervalRef.current);
+      }
+      if (playerRef.current) {
+        playerRef.current.destroy();
+      }
+      if (playerContainerRef.current) {
+        playerContainerRef.current.remove();
+      }
     };
   }, []);
 
-  // Update audio when song changes
-  useEffect(() => {
-    if (currentSong?.audioUrl && audioRef.current) {
-      setIsLoading(true);
-      audioRef.current.src = currentSong.audioUrl;
-      audioRef.current.load();
-      
-      if (isPlaying) {
-        audioRef.current.play().catch(console.error);
-      }
+  // Handle YouTube player state changes
+  const handleStateChange = useCallback((event: YT.OnStateChangeEvent) => {
+    const state = event.data;
+    
+    switch (state) {
+      case YT.PlayerState.PLAYING:
+        setIsPlaying(true);
+        setIsLoading(false);
+        startTimeUpdates();
+        break;
+      case YT.PlayerState.PAUSED:
+        setIsPlaying(false);
+        stopTimeUpdates();
+        break;
+      case YT.PlayerState.BUFFERING:
+        setIsLoading(true);
+        break;
+      case YT.PlayerState.ENDED:
+        stopTimeUpdates();
+        if (repeatMode === 'one') {
+          playerRef.current?.seekTo(0, true);
+          playerRef.current?.playVideo();
+        } else {
+          nextSongInternal();
+        }
+        break;
+      case YT.PlayerState.CUED:
+        setIsLoading(false);
+        const dur = playerRef.current?.getDuration() || 0;
+        setDuration(dur);
+        break;
     }
-  }, [currentSong?.audioUrl]);
+  }, [repeatMode]);
 
-  // Handle play/pause state changes
-  useEffect(() => {
-    if (audioRef.current && currentSong?.audioUrl) {
-      if (isPlaying) {
-        audioRef.current.play().catch(console.error);
-      } else {
-        audioRef.current.pause();
-      }
+  // Handle YouTube player errors
+  const handleError = useCallback((event: YT.OnErrorEvent) => {
+    console.error('YouTube Player error:', event.data);
+    setIsLoading(false);
+    setIsPlaying(false);
+    
+    const errorMessages: Record<number, string> = {
+      2: 'Invalid video ID',
+      5: 'This content cannot be played in an embedded player',
+      100: 'This video is not available',
+      101: 'This video is restricted from embedded playback',
+      150: 'This video is restricted from embedded playback',
+    };
+    
+    setPlayerError(errorMessages[event.data] || 'An error occurred during playback');
+  }, []);
+
+  // Time update interval
+  const startTimeUpdates = useCallback(() => {
+    if (timeUpdateIntervalRef.current) {
+      clearInterval(timeUpdateIntervalRef.current);
     }
-  }, [isPlaying]);
+    
+    timeUpdateIntervalRef.current = window.setInterval(() => {
+      if (playerRef.current) {
+        const current = playerRef.current.getCurrentTime() || 0;
+        const total = playerRef.current.getDuration() || 0;
+        
+        setCurrentTime(current);
+        setDuration(total);
+        if (total > 0) {
+          setProgressState((current / total) * 100);
+        }
+      }
+    }, 250);
+  }, []);
+
+  const stopTimeUpdates = useCallback(() => {
+    if (timeUpdateIntervalRef.current) {
+      clearInterval(timeUpdateIntervalRef.current);
+      timeUpdateIntervalRef.current = null;
+    }
+  }, []);
+
+  // Load and play video when song changes
+  useEffect(() => {
+    if (!isPlayerReady || !currentSong) return;
+    
+    const youtubeId = getYouTubeId(currentSong);
+    if (!youtubeId) {
+      setPlayerError('No YouTube ID available for this track');
+      return;
+    }
+    
+    setIsLoading(true);
+    setPlayerError(null);
+    
+    if (playerRef.current) {
+      playerRef.current.loadVideoById(youtubeId);
+    }
+  }, [currentSong, isPlayerReady, getYouTubeId]);
 
   // Handle volume changes
   useEffect(() => {
-    if (audioRef.current) {
-      audioRef.current.volume = volume / 100;
+    if (playerRef.current && isPlayerReady) {
+      playerRef.current.setVolume(volume);
     }
-  }, [volume]);
+  }, [volume, isPlayerReady]);
 
   const nextSongInternal = useCallback(() => {
     if (queue.length === 0) return;
@@ -166,13 +292,29 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     setCurrentTime(0);
   }, [queue, currentSong, isShuffled, repeatMode]);
 
-  const play = () => setIsPlaying(true);
-  const pause = () => setIsPlaying(false);
-  const togglePlay = () => setIsPlaying(prev => !prev);
+  const play = useCallback(() => {
+    if (playerRef.current && isPlayerReady) {
+      playerRef.current.playVideo();
+    }
+  }, [isPlayerReady]);
+
+  const pause = useCallback(() => {
+    if (playerRef.current && isPlayerReady) {
+      playerRef.current.pauseVideo();
+    }
+  }, [isPlayerReady]);
+
+  const togglePlay = useCallback(() => {
+    if (isPlaying) {
+      pause();
+    } else {
+      play();
+    }
+  }, [isPlaying, play, pause]);
 
   const nextSong = () => nextSongInternal();
 
-  const prevSong = () => {
+  const prevSong = useCallback(() => {
     if (queue.length === 0) return;
     
     // If more than 3 seconds into song, restart it
@@ -186,26 +328,26 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     setCurrentSong(queue[prevIndex]);
     setProgressState(0);
     setCurrentTime(0);
-  };
+  }, [queue, currentSong, currentTime]);
 
-  const setProgress = (progress: number) => {
-    if (audioRef.current && duration) {
+  const setProgress = useCallback((progress: number) => {
+    if (playerRef.current && duration && isPlayerReady) {
       const time = (progress / 100) * duration;
-      audioRef.current.currentTime = time;
+      playerRef.current.seekTo(time, true);
       setProgressState(progress);
       setCurrentTime(time);
     }
-  };
+  }, [duration, isPlayerReady]);
 
-  const seek = (time: number) => {
-    if (audioRef.current) {
-      audioRef.current.currentTime = time;
+  const seek = useCallback((time: number) => {
+    if (playerRef.current && isPlayerReady) {
+      playerRef.current.seekTo(time, true);
       setCurrentTime(time);
       if (duration) {
         setProgressState((time / duration) * 100);
       }
     }
-  };
+  }, [duration, isPlayerReady]);
 
   const setVolume = (newVolume: number) => {
     setVolumeState(newVolume);
@@ -222,19 +364,19 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const expandPlayer = () => setIsPlayerExpanded(true);
   const minimizePlayer = () => setIsPlayerExpanded(false);
 
-  const playSong = (song: Song) => {
+  const playSong = useCallback((song: Song) => {
     setCurrentSong(song);
     setProgressState(0);
     setCurrentTime(0);
-    setIsPlaying(true);
+    setPlayerError(null);
     
     // Add to queue if not already present
     if (!queue.find(s => s.id === song.id)) {
       setQueueState(prev => [...prev, song]);
     }
-  };
+  }, [queue]);
 
-  const playFromJamendo = (song: FormattedSong) => {
+  const playFromJamendo = useCallback((song: FormattedSong) => {
     const formattedSong: Song = {
       id: song.id,
       title: song.title,
@@ -244,15 +386,16 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       durationSeconds: song.durationSeconds,
       albumArt: song.albumArt,
       audioUrl: song.audioUrl,
+      youtubeId: song.youtubeId,
     };
     playSong(formattedSong);
-  };
+  }, [playSong]);
 
-  const addToQueue = (song: Song) => {
+  const addToQueue = useCallback((song: Song) => {
     if (!queue.find(s => s.id === song.id)) {
       setQueueState(prev => [...prev, song]);
     }
-  };
+  }, [queue]);
 
   const clearQueue = () => {
     setQueueState([]);
@@ -260,6 +403,14 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   const setQueue = (songs: Song[]) => {
     setQueueState(songs);
+  };
+
+  const toggleVideoMode = () => {
+    setIsVideoMode(prev => !prev);
+  };
+
+  const clearError = () => {
+    setPlayerError(null);
   };
 
   return (
@@ -275,6 +426,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         repeatMode,
         isPlayerExpanded,
         isLoading,
+        isVideoMode,
+        playerError,
         queue,
         play,
         pause,
@@ -293,6 +446,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         addToQueue,
         clearQueue,
         setQueue,
+        toggleVideoMode,
+        clearError,
       }}
     >
       {children}

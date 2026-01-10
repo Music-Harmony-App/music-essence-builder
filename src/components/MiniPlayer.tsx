@@ -1,11 +1,15 @@
-import { Play, Pause, Loader2 } from 'lucide-react';
+import { Play, Pause, Loader2, AlertCircle } from 'lucide-react';
 import { usePlayer } from '@/context/PlayerContext';
 import { cn } from '@/lib/utils';
 
+const PLACEHOLDER_IMAGE = 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=100&h=100&fit=crop';
+
 export function MiniPlayer() {
-  const { currentSong, isPlaying, isLoading, togglePlay, expandPlayer, progress } = usePlayer();
+  const { currentSong, isPlaying, isLoading, playerError, togglePlay, expandPlayer, progress } = usePlayer();
 
   if (!currentSong) return null;
+
+  const albumArt = currentSong.albumArt || PLACEHOLDER_IMAGE;
 
   return (
     <div 
@@ -16,7 +20,10 @@ export function MiniPlayer() {
         {/* Progress bar */}
         <div className="h-0.5 bg-muted">
           <div 
-            className="h-full bg-primary transition-all duration-300"
+            className={cn(
+              "h-full transition-all duration-300",
+              playerError ? "bg-destructive" : "bg-primary"
+            )}
             style={{ width: `${progress}%` }}
           />
         </div>
@@ -25,11 +32,14 @@ export function MiniPlayer() {
           {/* Album art */}
           <div className="relative w-12 h-12 rounded-lg overflow-hidden flex-shrink-0">
             <img
-              src={currentSong.albumArt}
+              src={albumArt}
               alt={currentSong.title}
               className="w-full h-full object-cover"
+              onError={(e) => {
+                (e.target as HTMLImageElement).src = PLACEHOLDER_IMAGE;
+              }}
             />
-            {isPlaying && (
+            {isPlaying && !playerError && (
               <div className="absolute inset-0 bg-background/20 flex items-center justify-center">
                 <div className="flex gap-0.5">
                   {[...Array(3)].map((_, i) => (
@@ -45,6 +55,11 @@ export function MiniPlayer() {
                 </div>
               </div>
             )}
+            {playerError && (
+              <div className="absolute inset-0 bg-destructive/20 flex items-center justify-center">
+                <AlertCircle className="w-5 h-5 text-destructive" />
+              </div>
+            )}
           </div>
 
           {/* Song info */}
@@ -53,7 +68,11 @@ export function MiniPlayer() {
               {currentSong.title}
             </p>
             <p className="text-xs text-muted-foreground truncate">
-              {currentSong.artist}
+              {playerError ? (
+                <span className="text-destructive">Playback error</span>
+              ) : (
+                currentSong.artist
+              )}
             </p>
           </div>
 
