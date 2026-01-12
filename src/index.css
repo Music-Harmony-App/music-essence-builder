@@ -6,91 +6,93 @@
 
 @layer base {
   :root {
-    /* Dark theme with vibrant red accent */
-    --background: 0 10% 6%;
-    --foreground: 0 10% 95%;
+    /* Premium Purple/Magenta Theme */
+    --background: 270 30% 4%;
+    --foreground: 0 0% 98%;
 
-    --card: 0 8% 10%;
-    --card-foreground: 0 10% 95%;
+    --card: 270 25% 8%;
+    --card-foreground: 0 0% 98%;
 
-    --popover: 0 8% 8%;
-    --popover-foreground: 0 10% 95%;
+    --popover: 270 25% 6%;
+    --popover-foreground: 0 0% 98%;
 
-    /* Vibrant Red primary */
-    --primary: 0 85% 50%;
+    /* Vibrant Purple Primary */
+    --primary: 270 100% 65%;
     --primary-foreground: 0 0% 100%;
 
-    /* Dark gray secondary */
-    --secondary: 0 5% 15%;
-    --secondary-foreground: 0 10% 90%;
+    /* Deep Purple Secondary */
+    --secondary: 270 20% 12%;
+    --secondary-foreground: 0 0% 90%;
 
-    --muted: 0 5% 18%;
-    --muted-foreground: 0 5% 55%;
+    --muted: 270 15% 16%;
+    --muted-foreground: 270 10% 55%;
 
-    /* Red accent */
-    --accent: 355 85% 55%;
+    /* Magenta Accent */
+    --accent: 315 100% 55%;
     --accent-foreground: 0 0% 100%;
 
     --destructive: 0 72% 51%;
-    --destructive-foreground: 0 10% 95%;
+    --destructive-foreground: 0 0% 98%;
 
-    --border: 0 5% 18%;
-    --input: 0 5% 18%;
-    --ring: 0 85% 50%;
+    --border: 270 15% 18%;
+    --input: 270 15% 18%;
+    --ring: 270 100% 65%;
 
-    --radius: 0.75rem;
+    --radius: 1.25rem;
 
-    /* Custom music app colors - Red theme */
-    --coral: 0 85% 50%;
-    --coral-glow: 0 100% 65%;
-    --warm-orange: 10 90% 55%;
-    --sunset: 355 85% 55%;
-    --player-bg: 0 15% 10%;
-    --glass: 0 10% 12%;
-    --glass-border: 0 10% 22%;
+    /* Custom Music App Colors - Purple Theme */
+    --coral: 270 100% 65%;
+    --coral-glow: 270 100% 75%;
+    --neon-purple: 280 100% 70%;
+    --magenta: 315 100% 55%;
+    --player-bg: 270 30% 8%;
+    --glass: 270 30% 10%;
+    --glass-border: 270 30% 22%;
 
-    /* Gradients - Red themed */
-    --gradient-warm: linear-gradient(135deg, hsl(0 85% 50%) 0%, hsl(355 85% 55%) 50%, hsl(340 75% 45%) 100%);
-    --gradient-player: linear-gradient(180deg, hsl(0 20% 18%) 0%, hsl(0 15% 10%) 100%);
-    --gradient-card: linear-gradient(145deg, hsl(0 8% 12%) 0%, hsl(0 8% 8%) 100%);
-    --gradient-subtle: linear-gradient(180deg, hsl(0 10% 8%) 0%, hsl(0 10% 5%) 100%);
+    /* Gradients - Purple themed */
+    --gradient-warm: linear-gradient(135deg, hsl(270 100% 65%) 0%, hsl(315 100% 55%) 50%, hsl(340 100% 60%) 100%);
+    --gradient-player: linear-gradient(180deg, hsl(270 30% 14%) 0%, hsl(270 30% 4%) 100%);
+    --gradient-card: linear-gradient(145deg, hsl(270 25% 12%) 0%, hsl(270 25% 6%) 100%);
+    --gradient-subtle: linear-gradient(180deg, hsl(270 30% 6%) 0%, hsl(270 30% 3%) 100%);
+    --gradient-hero: linear-gradient(180deg, hsl(270 40% 20%) 0%, hsl(270 30% 4%) 60%);
 
-    /* Shadows - Red glow */
-    --shadow-glow: 0 0 40px hsl(0 85% 50% / 0.35);
+    /* Shadows - Purple glow */
+    --shadow-glow: 0 0 40px hsl(270 100% 65% / 0.4);
     --shadow-card: 0 8px 32px hsl(0 0% 0% / 0.5);
     --shadow-player: 0 -8px 32px hsl(0 0% 0% / 0.6);
+    --shadow-neon: 0 0 30px hsl(270 100% 65% / 0.5), 0 0 60px hsl(270 100% 65% / 0.3);
 
     /* Sidebar */
-    --sidebar-background: 0 10% 8%;
-    --sidebar-foreground: 0 10% 90%;
-    --sidebar-primary: 0 85% 50%;
+    --sidebar-background: 270 30% 6%;
+    --sidebar-foreground: 0 0% 90%;
+    --sidebar-primary: 270 100% 65%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 0 5% 15%;
-    --sidebar-accent-foreground: 0 10% 90%;
-    --sidebar-border: 0 5% 18%;
-    --sidebar-ring: 0 85% 50%;
+    --sidebar-accent: 270 20% 15%;
+    --sidebar-accent-foreground: 0 0% 90%;
+    --sidebar-border: 270 15% 18%;
+    --sidebar-ring: 270 100% 65%;
   }
 
   .dark {
-    --background: 0 10% 6%;
-    --foreground: 0 10% 95%;
-    --card: 0 8% 10%;
-    --card-foreground: 0 10% 95%;
-    --popover: 0 8% 8%;
-    --popover-foreground: 0 10% 95%;
-    --primary: 0 85% 50%;
+    --background: 270 30% 4%;
+    --foreground: 0 0% 98%;
+    --card: 270 25% 8%;
+    --card-foreground: 0 0% 98%;
+    --popover: 270 25% 6%;
+    --popover-foreground: 0 0% 98%;
+    --primary: 270 100% 65%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 0 5% 15%;
-    --secondary-foreground: 0 10% 90%;
-    --muted: 0 5% 18%;
-    --muted-foreground: 0 5% 55%;
-    --accent: 355 85% 55%;
+    --secondary: 270 20% 12%;
+    --secondary-foreground: 0 0% 90%;
+    --muted: 270 15% 16%;
+    --muted-foreground: 270 10% 55%;
+    --accent: 315 100% 55%;
     --accent-foreground: 0 0% 100%;
     --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 10% 95%;
-    --border: 0 5% 18%;
-    --input: 0 5% 18%;
-    --ring: 0 85% 50%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 270 15% 18%;
+    --input: 270 15% 18%;
+    --ring: 270 100% 65%;
   }
 }
 
@@ -126,11 +128,21 @@
 @layer utilities {
   /* Glassmorphism */
   .glass {
-    @apply bg-glass/80 backdrop-blur-xl border border-glass-border/30;
+    @apply backdrop-blur-xl border;
+    background: hsl(var(--glass) / 0.7);
+    border-color: hsl(var(--glass-border) / 0.3);
   }
 
   .glass-strong {
-    @apply bg-glass/90 backdrop-blur-2xl border border-glass-border/40;
+    @apply backdrop-blur-2xl border;
+    background: hsl(var(--glass) / 0.85);
+    border-color: hsl(var(--glass-border) / 0.4);
+  }
+
+  .glass-purple {
+    @apply backdrop-blur-xl border;
+    background: linear-gradient(135deg, hsl(270 30% 12% / 0.8) 0%, hsl(270 30% 8% / 0.9) 100%);
+    border-color: hsl(270 40% 30% / 0.3);
   }
 
   /* Gradient text */
@@ -140,21 +152,36 @@
   }
 
   /* Glow effects */
-  .glow-coral {
+  .glow-primary {
     box-shadow: var(--shadow-glow);
   }
 
-  .glow-sm {
-    box-shadow: 0 0 20px hsl(var(--coral) / 0.25);
+  .glow-neon {
+    box-shadow: var(--shadow-neon);
   }
 
-  /* Card hover effect */
+  .glow-sm {
+    box-shadow: 0 0 20px hsl(var(--primary) / 0.3);
+  }
+
+  .glow-ring {
+    box-shadow: 0 0 0 4px hsl(var(--primary) / 0.2), var(--shadow-glow);
+  }
+
+  /* Card styles */
   .card-hover {
     @apply transition-all duration-300 ease-out;
   }
 
   .card-hover:hover {
-    @apply scale-[1.02] shadow-xl;
+    @apply scale-[1.02];
+    box-shadow: 0 8px 32px hsl(0 0% 0% / 0.4), 0 0 20px hsl(var(--primary) / 0.15);
+  }
+
+  .card-glass {
+    @apply rounded-[20px] overflow-hidden;
+    background: linear-gradient(145deg, hsl(var(--glass) / 0.6) 0%, hsl(var(--glass) / 0.3) 100%);
+    border: 1px solid hsl(var(--glass-border) / 0.2);
   }
 
   /* Smooth transitions */
@@ -162,13 +189,50 @@
     @apply transition-all duration-300 ease-out;
   }
 
+  /* Hero background */
+  .bg-hero-gradient {
+    background: var(--gradient-hero);
+  }
+
+  /* Player ring glow animation */
+  @keyframes ring-pulse {
+    0%, 100% {
+      box-shadow: 0 0 0 0 hsl(var(--primary) / 0.4), 0 0 40px hsl(var(--primary) / 0.3);
+    }
+    50% {
+      box-shadow: 0 0 0 8px hsl(var(--primary) / 0.1), 0 0 60px hsl(var(--primary) / 0.4);
+    }
+  }
+
+  .animate-ring-pulse {
+    animation: ring-pulse 2s ease-in-out infinite;
+  }
+
+  /* Album art rotation */
+  @keyframes spin-slow {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  .animate-spin-slow {
+    animation: spin-slow 20s linear infinite;
+  }
+
+  .animate-spin-slow.paused {
+    animation-play-state: paused;
+  }
+
   /* Player progress animation */
   @keyframes pulse-glow {
     0%, 100% {
-      box-shadow: 0 0 0 0 hsl(var(--coral) / 0.5);
+      box-shadow: 0 0 0 0 hsl(var(--primary) / 0.5);
     }
     50% {
-      box-shadow: 0 0 20px 4px hsl(var(--coral) / 0.25);
+      box-shadow: 0 0 20px 4px hsl(var(--primary) / 0.25);
     }
   }
 
@@ -232,6 +296,20 @@
     animation: scale-in 0.3s ease-out forwards;
   }
 
+  /* Float animation */
+  @keyframes float {
+    0%, 100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-6px);
+    }
+  }
+
+  .animate-float {
+    animation: float 3s ease-in-out infinite;
+  }
+
   /* Hide scrollbar but keep functionality */
   .scrollbar-hide {
     -ms-overflow-style: none;
@@ -240,5 +318,38 @@
 
   .scrollbar-hide::-webkit-scrollbar {
     display: none;
+  }
+
+  /* Equalizer bars animation */
+  @keyframes equalizer {
+    0%, 100% {
+      height: 4px;
+    }
+    50% {
+      height: 16px;
+    }
+  }
+
+  .animate-equalizer {
+    animation: equalizer 0.5s ease-in-out infinite;
+  }
+
+  /* Gradient border effect */
+  .border-gradient {
+    position: relative;
+  }
+
+  .border-gradient::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    padding: 2px;
+    border-radius: inherit;
+    background: var(--gradient-warm);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
   }
 }

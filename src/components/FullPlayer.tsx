@@ -68,21 +68,26 @@ export function FullPlayer() {
     <div 
       className="fixed inset-0 z-50 animate-slide-up overflow-y-auto"
       style={{
-        background: `linear-gradient(180deg, hsl(var(--muted)) 0%, hsl(var(--background)) 100%)`,
+        background: `linear-gradient(180deg, hsl(270 40% 18%) 0%, hsl(270 30% 4%) 50%)`,
       }}
     >
       {/* Header */}
       <div className="flex items-center justify-between p-4">
         <button 
           onClick={minimizePlayer}
-          className="p-2 hover:bg-foreground/10 rounded-full transition-colors"
+          className="p-3 hover:bg-foreground/10 rounded-full transition-colors"
         >
           <ChevronDown className="w-6 h-6" />
         </button>
         
         <button 
           onClick={toggleVideoMode}
-          className="flex items-center gap-2 px-4 py-1.5 bg-foreground/10 rounded-full hover:bg-foreground/20 transition-colors"
+          className={cn(
+            "flex items-center gap-2 px-4 py-2 rounded-full transition-all",
+            isVideoMode 
+              ? "bg-primary/20 border border-primary/30" 
+              : "bg-foreground/10"
+          )}
         >
           {isVideoMode ? (
             <>
@@ -97,14 +102,14 @@ export function FullPlayer() {
           )}
         </button>
         
-        <button className="p-2 hover:bg-foreground/10 rounded-full transition-colors">
+        <button className="p-3 hover:bg-foreground/10 rounded-full transition-colors">
           <MoreVertical className="w-6 h-6" />
         </button>
       </div>
 
       {/* Error Banner */}
       {playerError && (
-        <div className="mx-6 mb-4 p-4 bg-destructive/20 border border-destructive/30 rounded-xl flex items-center gap-3">
+        <div className="mx-6 mb-4 p-4 bg-destructive/20 border border-destructive/30 rounded-2xl flex items-center gap-3">
           <AlertCircle className="w-5 h-5 text-destructive flex-shrink-0" />
           <p className="text-sm text-destructive flex-1">{playerError}</p>
           <button 
@@ -116,28 +121,32 @@ export function FullPlayer() {
         </div>
       )}
 
-      {/* Album Art */}
-      <div className="flex-1 flex items-center justify-center px-8 py-6">
-        <div className="relative w-full max-w-sm aspect-square rounded-2xl overflow-hidden shadow-2xl animate-scale-in">
+      {/* Circular Album Art with Glow Ring */}
+      <div className="flex-1 flex items-center justify-center px-8 py-8">
+        <div className={cn(
+          "relative w-72 h-72 rounded-full overflow-hidden",
+          "ring-4 ring-primary/30",
+          isPlaying && "animate-ring-pulse"
+        )}>
+          {/* Glow background */}
+          <div className="absolute -inset-4 bg-primary/20 blur-2xl rounded-full" />
+          
           <img
             src={albumArt}
             alt={currentSong.title}
-            className="w-full h-full object-cover"
+            className={cn(
+              "relative w-full h-full object-cover rounded-full",
+              isPlaying && "animate-spin-slow"
+            )}
             onError={(e) => {
               (e.target as HTMLImageElement).src = PLACEHOLDER_IMAGE;
             }}
           />
-          {/* Fullscreen button overlay */}
-          <button className="absolute bottom-4 right-4 p-2 bg-background/50 backdrop-blur-sm rounded-lg">
-            <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
-            </svg>
-          </button>
         </div>
       </div>
 
-      {/* Song Info */}
-      <div className="px-6 pb-4">
+      {/* Song Info - Centered */}
+      <div className="px-6 pb-6 text-center">
         <h1 className="text-2xl font-bold text-foreground truncate">
           {currentSong.title}
         </h1>
@@ -147,25 +156,25 @@ export function FullPlayer() {
       </div>
 
       {/* Actions Row */}
-      <div className="flex items-center justify-between px-6 pb-4">
-        <button className="flex items-center gap-1 bg-foreground/10 rounded-full px-4 py-2 hover:bg-foreground/20 transition-colors">
+      <div className="flex items-center justify-center gap-4 px-6 pb-6">
+        <button className="flex items-center gap-2 bg-foreground/10 rounded-full px-5 py-2.5 hover:bg-foreground/20 transition-colors">
           <Heart className="w-5 h-5" />
-          <span className="text-sm font-medium ml-1">Like</span>
+          <span className="text-sm font-medium">Like</span>
         </button>
         
-        <button className="flex items-center gap-2 bg-foreground/10 rounded-full px-4 py-2 hover:bg-foreground/20 transition-colors">
+        <button className="flex items-center gap-2 bg-foreground/10 rounded-full px-5 py-2.5 hover:bg-foreground/20 transition-colors">
           <ListPlus className="w-5 h-5" />
           <span className="text-sm font-medium">Save</span>
         </button>
         
-        <button className="flex items-center gap-2 bg-foreground/10 rounded-full px-4 py-2 hover:bg-foreground/20 transition-colors">
+        <button className="flex items-center gap-2 bg-foreground/10 rounded-full px-5 py-2.5 hover:bg-foreground/20 transition-colors">
           <Share2 className="w-5 h-5" />
           <span className="text-sm font-medium">Share</span>
         </button>
       </div>
 
       {/* Progress Bar */}
-      <div className="px-6 pb-2">
+      <div className="px-6 pb-4">
         <Slider
           value={[progress]}
           onValueChange={handleSeek}
@@ -179,41 +188,36 @@ export function FullPlayer() {
         </div>
       </div>
 
-      {/* Volume */}
-      <div className="flex items-center gap-3 px-6 pb-4">
-        <Volume2 className="w-5 h-5 text-muted-foreground" />
-        <Slider
-          value={[volume]}
-          onValueChange={(value) => setVolume(value[0])}
-          max={100}
-          step={1}
-          className="flex-1"
-        />
-      </div>
-
       {/* Controls */}
-      <div className="flex items-center justify-center gap-6 px-6 pb-8">
+      <div className="flex items-center justify-center gap-6 px-6 pb-6">
         <button 
           onClick={toggleShuffle}
           className={cn(
-            "p-3 transition-all duration-200",
-            isShuffled ? "text-primary" : "text-muted-foreground hover:text-foreground"
+            "p-3 rounded-full transition-all duration-200",
+            isShuffled 
+              ? "text-primary bg-primary/15" 
+              : "text-muted-foreground hover:text-foreground hover:bg-foreground/10"
           )}
         >
-          <Shuffle className="w-6 h-6" />
+          <Shuffle className="w-5 h-5" />
         </button>
         
         <button 
           onClick={prevSong}
-          className="p-3 text-foreground hover:text-foreground/80 transition-colors"
+          className="p-3 text-foreground hover:bg-foreground/10 rounded-full transition-colors"
         >
-          <SkipBack className="w-8 h-8" fill="currentColor" />
+          <SkipBack className="w-7 h-7" fill="currentColor" />
         </button>
         
         <button
           onClick={togglePlay}
           disabled={isLoading}
-          className="w-16 h-16 flex items-center justify-center rounded-full bg-foreground text-background transition-all duration-200 hover:scale-105 active:scale-95 disabled:opacity-50"
+          className={cn(
+            "w-18 h-18 flex items-center justify-center rounded-full",
+            "bg-primary text-primary-foreground",
+            "transition-all duration-200 hover:scale-105 active:scale-95",
+            "disabled:opacity-50 glow-neon"
+          )}
         >
           {isLoading ? (
             <Loader2 className="w-8 h-8 animate-spin" />
@@ -226,29 +230,43 @@ export function FullPlayer() {
         
         <button 
           onClick={nextSong}
-          className="p-3 text-foreground hover:text-foreground/80 transition-colors"
+          className="p-3 text-foreground hover:bg-foreground/10 rounded-full transition-colors"
         >
-          <SkipForward className="w-8 h-8" fill="currentColor" />
+          <SkipForward className="w-7 h-7" fill="currentColor" />
         </button>
         
         <button 
           onClick={cycleRepeat}
           className={cn(
-            "p-3 transition-all duration-200",
-            repeatMode !== 'off' ? "text-primary" : "text-muted-foreground hover:text-foreground"
+            "p-3 rounded-full transition-all duration-200",
+            repeatMode !== 'off' 
+              ? "text-primary bg-primary/15" 
+              : "text-muted-foreground hover:text-foreground hover:bg-foreground/10"
           )}
         >
           {repeatMode === 'one' ? (
-            <Repeat1 className="w-6 h-6" />
+            <Repeat1 className="w-5 h-5" />
           ) : (
-            <Repeat className="w-6 h-6" />
+            <Repeat className="w-5 h-5" />
           )}
         </button>
       </div>
 
+      {/* Volume */}
+      <div className="flex items-center gap-3 px-6 pb-6">
+        <Volume2 className="w-5 h-5 text-muted-foreground" />
+        <Slider
+          value={[volume]}
+          onValueChange={(value) => setVolume(value[0])}
+          max={100}
+          step={1}
+          className="flex-1"
+        />
+      </div>
+
       {/* Bottom Tabs */}
       <div className="flex items-center justify-center gap-8 pb-8 text-sm">
-        <button className="font-semibold text-foreground">UP NEXT</button>
+        <button className="font-bold text-primary border-b-2 border-primary pb-1">UP NEXT</button>
         <button className="text-muted-foreground hover:text-foreground transition-colors">LYRICS</button>
         <button className="text-muted-foreground hover:text-foreground transition-colors">RELATED</button>
       </div>

@@ -19,6 +19,7 @@ export default function Library() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [showCreatePlaylist, setShowCreatePlaylist] = useState(false);
+  const [activeTab, setActiveTab] = useState('all');
 
   const {
     data: playlists,
@@ -57,6 +58,13 @@ export default function Library() {
     { icon: Music, label: 'Albums', count: 0, path: '/library' },
   ];
 
+  const tabs = [
+    { id: 'all', label: 'All' },
+    { id: 'liked', label: 'Liked Songs' },
+    { id: 'playlists', label: 'Playlists' },
+    { id: 'downloads', label: 'Downloads' },
+  ];
+
   // Convert history items to displayable songs
   const recentlyPlayed: Song[] = history?.slice(0, 4).map(h => ({
     id: h.song_id,
@@ -70,15 +78,17 @@ export default function Library() {
 
   if (!user) {
     return (
-      <div className="min-h-screen pb-36">
+      <div className="min-h-screen pb-40">
         <Header />
         <div className="flex flex-col items-center justify-center px-4 py-20 text-center">
-          <Music className="w-16 h-16 text-muted-foreground mb-4" />
-          <h2 className="text-xl font-bold mb-2">Your Library</h2>
-          <p className="text-muted-foreground mb-6">
+          <div className="w-20 h-20 rounded-full bg-secondary/50 flex items-center justify-center mb-6">
+            <Music className="w-10 h-10 text-muted-foreground" />
+          </div>
+          <h2 className="text-2xl font-bold mb-2">Your Library</h2>
+          <p className="text-muted-foreground mb-6 max-w-xs">
             Sign in to see your playlists, liked songs, and listening history.
           </p>
-          <Button onClick={() => navigate('/auth')} className="gap-2">
+          <Button onClick={() => navigate('/auth')} className="gap-2 rounded-full px-6 glow-sm">
             <LogIn className="w-4 h-4" />
             Sign In
           </Button>
@@ -88,20 +98,43 @@ export default function Library() {
   }
 
   return (
-    <div className="min-h-screen pb-36">
+    <div className="min-h-screen pb-40">
       <Header />
+
+      {/* Tabs */}
+      <section className="px-4 py-2">
+        <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-2">
+          {tabs.map((tab, idx) => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={cn(
+                "px-5 py-2.5 rounded-full text-sm font-medium whitespace-nowrap transition-all duration-300",
+                activeTab === tab.id 
+                  ? "bg-primary text-primary-foreground glow-sm" 
+                  : idx === 0 && activeTab === 'all'
+                    ? "bg-primary text-primary-foreground glow-sm"
+                    : "bg-secondary/60 text-secondary-foreground border border-border/30 hover:bg-secondary"
+              )}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      </section>
 
       {hasError ? (
         <div className="px-4 py-10">
-          <div className="rounded-xl border border-border/40 bg-secondary/30 p-4">
+          <div className="rounded-2xl border border-border/40 bg-secondary/30 p-4">
             <div className="flex items-start gap-3">
               <AlertTriangle className="mt-0.5 h-5 w-5 text-primary" />
               <div className="flex-1">
-                <p className="font-medium">We couldn’t load your library</p>
+                <p className="font-medium">We couldn't load your library</p>
                 <p className="mt-1 text-sm text-muted-foreground">{errorMessage}</p>
                 <div className="mt-4 flex gap-2">
                   <Button
                     variant="outline"
+                    className="rounded-full"
                     onClick={() => {
                       refetchPlaylists();
                       refetchLiked();
@@ -110,7 +143,7 @@ export default function Library() {
                   >
                     Retry
                   </Button>
-                  <Button onClick={() => navigate('/auth')}>Re-authenticate</Button>
+                  <Button className="rounded-full" onClick={() => navigate('/auth')}>Re-authenticate</Button>
                 </div>
               </div>
             </div>
@@ -120,9 +153,9 @@ export default function Library() {
         <div className="px-4 py-4 space-y-6">
           <section className="grid grid-cols-2 gap-3">
             {Array.from({ length: 6 }).map((_, idx) => (
-              <div key={idx} className="rounded-xl border border-border/30 bg-secondary/50 p-4">
+              <div key={idx} className="rounded-2xl border border-border/30 bg-secondary/50 p-4">
                 <div className="flex items-center gap-3">
-                  <Skeleton className="h-6 w-6 rounded-md" />
+                  <Skeleton className="h-10 w-10 rounded-xl" />
                   <div className="flex-1">
                     <Skeleton className="h-4 w-24" />
                     <Skeleton className="mt-2 h-3 w-16" />
@@ -130,19 +163,6 @@ export default function Library() {
                 </div>
               </div>
             ))}
-          </section>
-
-          <section>
-            <Skeleton className="h-5 w-32" />
-            <div className="mt-4 grid grid-cols-2 gap-4">
-              {Array.from({ length: 4 }).map((_, idx) => (
-                <div key={idx} className="space-y-2">
-                  <Skeleton className="aspect-square w-full rounded-2xl" />
-                  <Skeleton className="h-4 w-28" />
-                  <Skeleton className="h-3 w-16" />
-                </div>
-              ))}
-            </div>
           </section>
         </div>
       ) : (
@@ -157,16 +177,18 @@ export default function Library() {
                     to={item.path}
                     key={item.label}
                     className={cn(
-                      "flex items-center gap-3 p-4 rounded-xl",
-                      "bg-secondary/50 border border-border/30",
-                      "transition-all duration-200 hover:bg-secondary",
+                      "flex items-center gap-4 p-4 rounded-2xl",
+                      "bg-secondary/40 border border-border/20",
+                      "transition-all duration-300 hover:bg-secondary/60 hover:border-primary/20",
                       "animate-fade-in opacity-0"
                     )}
                     style={{ animationDelay: `${idx * 0.05}s` }}
                   >
-                    <Icon className="w-6 h-6 text-primary" strokeWidth={1.5} />
+                    <div className="w-10 h-10 rounded-xl bg-primary/15 flex items-center justify-center">
+                      <Icon className="w-5 h-5 text-primary" strokeWidth={1.5} />
+                    </div>
                     <div className="text-left">
-                      <p className="text-sm font-medium text-foreground">{item.label}</p>
+                      <p className="text-sm font-semibold text-foreground">{item.label}</p>
                       <p className="text-xs text-muted-foreground">{item.count} items</p>
                     </div>
                   </Link>
@@ -176,21 +198,26 @@ export default function Library() {
           </section>
 
           {/* Your Playlists */}
-          <section className="px-4 py-4">
-            <div className="flex items-center justify-between mb-4">
+          <section className="py-4">
+            <div className="px-4 flex items-center justify-between mb-4">
               <SectionHeader title="Your playlists" />
-              <Button variant="ghost" size="sm" className="gap-1" onClick={() => setShowCreatePlaylist(true)}>
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="gap-1 text-primary hover:text-primary/80" 
+                onClick={() => setShowCreatePlaylist(true)}
+              >
                 <Plus className="w-4 h-4" />
                 New
               </Button>
             </div>
             
             {playlists && playlists.length > 0 ? (
-              <div className="grid grid-cols-2 gap-4">
+              <div className="flex gap-4 overflow-x-auto scrollbar-hide px-4 pb-2">
                 {playlists.map((playlist, idx) => (
                   <div 
                     key={playlist.id}
-                    className="animate-fade-in opacity-0"
+                    className="min-w-[160px] animate-fade-in opacity-0"
                     style={{ animationDelay: `${idx * 0.05}s` }}
                   >
                     <PlaylistCard playlist={{
@@ -204,9 +231,11 @@ export default function Library() {
                 ))}
               </div>
             ) : (
-              <div className="text-center py-8 text-muted-foreground">
-                <ListMusic className="w-12 h-12 mx-auto mb-2 opacity-50" />
-                <p>No playlists yet</p>
+              <div className="text-center py-8 mx-4">
+                <div className="w-16 h-16 rounded-full bg-secondary/50 flex items-center justify-center mx-auto mb-3">
+                  <ListMusic className="w-8 h-8 text-muted-foreground" />
+                </div>
+                <p className="text-muted-foreground">No playlists yet</p>
               </div>
             )}
           </section>
