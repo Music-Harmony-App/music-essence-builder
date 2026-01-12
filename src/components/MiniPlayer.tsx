@@ -13,12 +13,12 @@ export function MiniPlayer() {
 
   return (
     <div 
-      className="fixed bottom-16 left-0 right-0 z-30 px-2 pb-1"
+      className="fixed bottom-24 left-4 right-4 z-30"
       onClick={expandPlayer}
     >
-      <div className="glass-strong rounded-xl overflow-hidden shadow-card cursor-pointer">
-        {/* Progress bar */}
-        <div className="h-0.5 bg-muted">
+      <div className="glass-purple rounded-2xl overflow-hidden shadow-lg cursor-pointer hover:scale-[1.01] transition-transform">
+        {/* Progress bar at top */}
+        <div className="h-1 bg-muted/30">
           <div 
             className={cn(
               "h-full transition-all duration-300",
@@ -28,35 +28,26 @@ export function MiniPlayer() {
           />
         </div>
         
-        <div className="flex items-center gap-3 p-2">
-          {/* Album art */}
-          <div className="relative w-12 h-12 rounded-lg overflow-hidden flex-shrink-0">
+        <div className="flex items-center gap-4 p-3">
+          {/* Circular album art */}
+          <div className={cn(
+            "relative w-12 h-12 rounded-full overflow-hidden flex-shrink-0",
+            "ring-2",
+            isPlaying && !playerError ? "ring-primary glow-sm" : "ring-border/30"
+          )}>
             <img
               src={albumArt}
               alt={currentSong.title}
-              className="w-full h-full object-cover"
+              className={cn(
+                "w-full h-full object-cover",
+                isPlaying && !playerError && "animate-spin-slow"
+              )}
               onError={(e) => {
                 (e.target as HTMLImageElement).src = PLACEHOLDER_IMAGE;
               }}
             />
-            {isPlaying && !playerError && (
-              <div className="absolute inset-0 bg-background/20 flex items-center justify-center">
-                <div className="flex gap-0.5">
-                  {[...Array(3)].map((_, i) => (
-                    <div
-                      key={i}
-                      className="w-0.5 bg-primary rounded-full animate-pulse"
-                      style={{
-                        height: `${8 + Math.random() * 8}px`,
-                        animationDelay: `${i * 0.15}s`,
-                      }}
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
             {playerError && (
-              <div className="absolute inset-0 bg-destructive/20 flex items-center justify-center">
+              <div className="absolute inset-0 bg-destructive/30 flex items-center justify-center">
                 <AlertCircle className="w-5 h-5 text-destructive" />
               </div>
             )}
@@ -64,7 +55,7 @@ export function MiniPlayer() {
 
           {/* Song info */}
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-foreground truncate">
+            <p className="text-sm font-semibold text-foreground truncate">
               {currentSong.title}
             </p>
             <p className="text-xs text-muted-foreground truncate">
@@ -84,10 +75,10 @@ export function MiniPlayer() {
             }}
             disabled={isLoading}
             className={cn(
-              "w-10 h-10 flex items-center justify-center rounded-full",
-              "bg-foreground text-background",
-              "transition-all duration-200 hover:scale-105 active:scale-95",
-              "disabled:opacity-50"
+              "w-12 h-12 flex items-center justify-center rounded-full",
+              "bg-primary text-primary-foreground",
+              "transition-all duration-300 hover:scale-105 active:scale-95",
+              "disabled:opacity-50 glow-sm"
             )}
           >
             {isLoading ? (
