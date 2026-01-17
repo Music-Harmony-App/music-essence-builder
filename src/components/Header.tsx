@@ -1,17 +1,18 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { Bell, Search, User, LogIn } from 'lucide-react';
+import { Bell, Search, User, LogIn, Settings } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 
 interface HeaderProps {
   showLogo?: boolean;
-  showNotification?: boolean;
+  showSearch?: boolean;
+  showSettings?: boolean;
 }
 
-export function Header({ showLogo = true, showNotification = true }: HeaderProps) {
+export function Header({ showLogo = true, showSearch = true, showSettings = false }: HeaderProps) {
   const { user } = useAuth();
   const navigate = useNavigate();
 
-  // Time-based greeting
+  // Time-based greeting like Metrolist
   const getGreeting = () => {
     const hour = new Date().getHours();
     if (hour < 12) return 'Good morning';
@@ -19,44 +20,51 @@ export function Header({ showLogo = true, showNotification = true }: HeaderProps
     return 'Good evening';
   };
 
-  const userName = user?.email?.split('@')[0] || 'Guest';
-
   return (
-    <header className="sticky top-0 z-20 px-4 py-4">
-      <div className="flex items-center justify-between">
+    <header className="sticky top-0 z-20 bg-background/95 backdrop-blur-sm">
+      <div className="flex items-center justify-between px-4 py-3">
         {showLogo ? (
-          <div className="flex flex-col">
-            <span className="text-sm text-muted-foreground">{getGreeting()} 👋</span>
-            <span className="text-xl font-bold text-foreground capitalize">{userName}</span>
+          <div className="flex items-center gap-3">
+            {user ? (
+              <button 
+                onClick={() => navigate('/profile')}
+                className="w-10 h-10 rounded-full bg-primary flex items-center justify-center"
+              >
+                <User className="w-5 h-5 text-primary-foreground" strokeWidth={2} />
+              </button>
+            ) : null}
+            <div>
+              <p className="text-sm text-muted-foreground">{getGreeting()}</p>
+              <h1 className="text-lg font-semibold text-foreground">
+                {user ? user.email?.split('@')[0] : 'Metrolist'}
+              </h1>
+            </div>
           </div>
         ) : (
-          <div className="w-8" />
+          <div className="w-10" />
         )}
 
-        <div className="flex items-center gap-2">
-          {showNotification && (
-            <button className="relative p-3 rounded-full bg-secondary/50 hover:bg-secondary transition-colors">
-              <Bell className="w-5 h-5 text-foreground" strokeWidth={1.5} />
-              <span className="absolute top-2 right-2 w-2 h-2 bg-primary rounded-full" />
-            </button>
-          )}
-          <Link 
-            to="/search" 
-            className="p-3 rounded-full bg-secondary/50 hover:bg-secondary transition-colors"
-          >
-            <Search className="w-5 h-5 text-foreground" strokeWidth={1.5} />
-          </Link>
-          {user ? (
-            <button 
-              onClick={() => navigate('/profile')}
-              className="w-10 h-10 rounded-full bg-gradient-warm overflow-hidden hover:glow-sm transition-all flex items-center justify-center"
+        <div className="flex items-center gap-1">
+          {showSettings && (
+            <Link 
+              to="/settings" 
+              className="icon-button"
             >
-              <User className="w-5 h-5 text-primary-foreground" strokeWidth={1.5} />
-            </button>
-          ) : (
+              <Settings className="w-5 h-5 text-foreground" strokeWidth={2} />
+            </Link>
+          )}
+          {showSearch && (
+            <Link 
+              to="/search" 
+              className="icon-button"
+            >
+              <Search className="w-5 h-5 text-foreground" strokeWidth={2} />
+            </Link>
+          )}
+          {!user && (
             <button 
               onClick={() => navigate('/auth')}
-              className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-full text-sm font-medium hover:glow-sm transition-all"
+              className="flex items-center gap-2 ml-2 px-4 py-2 bg-primary text-primary-foreground rounded-full text-sm font-medium"
             >
               <LogIn className="w-4 h-4" />
               Sign In

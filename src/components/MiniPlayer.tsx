@@ -12,50 +12,59 @@ export function MiniPlayer() {
   const albumArt = currentSong.albumArt || PLACEHOLDER_IMAGE;
 
   return (
-    <div 
-      className="fixed bottom-24 left-4 right-4 z-30"
-      onClick={expandPlayer}
-    >
-      <div className="glass-purple rounded-2xl overflow-hidden shadow-lg cursor-pointer hover:scale-[1.01] transition-transform">
-        {/* Progress bar at top */}
-        <div className="h-1 bg-muted/30">
-          <div 
-            className={cn(
-              "h-full transition-all duration-300",
-              playerError ? "bg-destructive" : "bg-primary"
-            )}
-            style={{ width: `${progress}%` }}
-          />
-        </div>
-        
-        <div className="flex items-center gap-4 p-3">
-          {/* Circular album art */}
-          <div className={cn(
-            "relative w-12 h-12 rounded-full overflow-hidden flex-shrink-0",
-            "ring-2",
-            isPlaying && !playerError ? "ring-primary glow-sm" : "ring-border/30"
-          )}>
-            <img
-              src={albumArt}
-              alt={currentSong.title}
-              className={cn(
-                "w-full h-full object-cover",
-                isPlaying && !playerError && "animate-spin-slow"
+    <div className="fixed bottom-16 left-0 right-0 z-30 px-3 pb-2">
+      <div 
+        className="mini-player-container shadow-lg cursor-pointer"
+        onClick={expandPlayer}
+      >
+        <div className="flex items-center gap-3 p-2 pr-3">
+          {/* Play button with progress ring */}
+          <div className="relative w-12 h-12 flex-shrink-0">
+            {/* Progress ring */}
+            <svg className="absolute inset-0 w-12 h-12 -rotate-90">
+              <circle
+                cx="24"
+                cy="24"
+                r="22"
+                fill="none"
+                stroke="hsl(var(--outline-variant))"
+                strokeWidth="2"
+              />
+              <circle
+                cx="24"
+                cy="24"
+                r="22"
+                fill="none"
+                stroke="hsl(var(--primary))"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeDasharray={`${2 * Math.PI * 22}`}
+                strokeDashoffset={`${2 * Math.PI * 22 * (1 - progress / 100)}`}
+                className="transition-all duration-300"
+              />
+            </svg>
+            
+            {/* Album art inside */}
+            <div className="absolute inset-1 rounded-full overflow-hidden">
+              <img
+                src={albumArt}
+                alt={currentSong.title}
+                className="w-full h-full object-cover"
+                onError={(e) => {
+                  (e.target as HTMLImageElement).src = PLACEHOLDER_IMAGE;
+                }}
+              />
+              {playerError && (
+                <div className="absolute inset-0 bg-destructive/40 flex items-center justify-center">
+                  <AlertCircle className="w-4 h-4 text-destructive" />
+                </div>
               )}
-              onError={(e) => {
-                (e.target as HTMLImageElement).src = PLACEHOLDER_IMAGE;
-              }}
-            />
-            {playerError && (
-              <div className="absolute inset-0 bg-destructive/30 flex items-center justify-center">
-                <AlertCircle className="w-5 h-5 text-destructive" />
-              </div>
-            )}
+            </div>
           </div>
 
           {/* Song info */}
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-foreground truncate">
+            <p className="text-sm font-medium text-foreground truncate">
               {currentSong.title}
             </p>
             <p className="text-xs text-muted-foreground truncate">
@@ -74,12 +83,7 @@ export function MiniPlayer() {
               togglePlay();
             }}
             disabled={isLoading}
-            className={cn(
-              "w-12 h-12 flex items-center justify-center rounded-full",
-              "bg-primary text-primary-foreground",
-              "transition-all duration-300 hover:scale-105 active:scale-95",
-              "disabled:opacity-50 glow-sm"
-            )}
+            className="icon-button-filled w-10 h-10 flex items-center justify-center disabled:opacity-50"
           >
             {isLoading ? (
               <Loader2 className="w-5 h-5 animate-spin" />

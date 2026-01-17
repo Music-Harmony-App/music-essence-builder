@@ -6,93 +6,107 @@
 
 @layer base {
   :root {
-    /* Premium Purple/Magenta Theme */
-    --background: 270 30% 4%;
-    --foreground: 0 0% 98%;
+    /* Metrolist Theme - Clean Material Design */
+    --background: 0 0% 100%;
+    --foreground: 0 0% 10%;
 
-    --card: 270 25% 8%;
-    --card-foreground: 0 0% 98%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 10%;
 
-    --popover: 270 25% 6%;
-    --popover-foreground: 0 0% 98%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 10%;
 
-    /* Vibrant Purple Primary */
-    --primary: 270 100% 65%;
+    /* Metrolist Coral Red Primary - #ED5564 */
+    --primary: 354 80% 64%;
     --primary-foreground: 0 0% 100%;
 
-    /* Deep Purple Secondary */
-    --secondary: 270 20% 12%;
-    --secondary-foreground: 0 0% 90%;
+    /* Light Secondary */
+    --secondary: 0 0% 96%;
+    --secondary-foreground: 0 0% 30%;
 
-    --muted: 270 15% 16%;
-    --muted-foreground: 270 10% 55%;
+    --muted: 0 0% 94%;
+    --muted-foreground: 0 0% 45%;
 
-    /* Magenta Accent */
-    --accent: 315 100% 55%;
+    /* Accent - Same as Primary */
+    --accent: 354 80% 64%;
     --accent-foreground: 0 0% 100%;
 
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 98%;
 
-    --border: 270 15% 18%;
-    --input: 270 15% 18%;
-    --ring: 270 100% 65%;
+    --border: 0 0% 90%;
+    --input: 0 0% 90%;
+    --ring: 354 80% 64%;
 
-    --radius: 1.25rem;
+    --radius: 0.75rem;
 
-    /* Custom Music App Colors - Purple Theme */
-    --coral: 270 100% 65%;
-    --coral-glow: 270 100% 75%;
-    --neon-purple: 280 100% 70%;
-    --magenta: 315 100% 55%;
-    --player-bg: 270 30% 8%;
-    --glass: 270 30% 10%;
-    --glass-border: 270 30% 22%;
-
-    /* Gradients - Purple themed */
-    --gradient-warm: linear-gradient(135deg, hsl(270 100% 65%) 0%, hsl(315 100% 55%) 50%, hsl(340 100% 60%) 100%);
-    --gradient-player: linear-gradient(180deg, hsl(270 30% 14%) 0%, hsl(270 30% 4%) 100%);
-    --gradient-card: linear-gradient(145deg, hsl(270 25% 12%) 0%, hsl(270 25% 6%) 100%);
-    --gradient-subtle: linear-gradient(180deg, hsl(270 30% 6%) 0%, hsl(270 30% 3%) 100%);
-    --gradient-hero: linear-gradient(180deg, hsl(270 40% 20%) 0%, hsl(270 30% 4%) 60%);
-
-    /* Shadows - Purple glow */
-    --shadow-glow: 0 0 40px hsl(270 100% 65% / 0.4);
-    --shadow-card: 0 8px 32px hsl(0 0% 0% / 0.5);
-    --shadow-player: 0 -8px 32px hsl(0 0% 0% / 0.6);
-    --shadow-neon: 0 0 30px hsl(270 100% 65% / 0.5), 0 0 60px hsl(270 100% 65% / 0.3);
+    /* Metrolist specific */
+    --surface-container: 0 0% 97%;
+    --surface-container-high: 0 0% 94%;
+    --on-surface-variant: 0 0% 40%;
+    --outline: 0 0% 80%;
+    --outline-variant: 0 0% 88%;
 
     /* Sidebar */
-    --sidebar-background: 270 30% 6%;
-    --sidebar-foreground: 0 0% 90%;
-    --sidebar-primary: 270 100% 65%;
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 0 0% 30%;
+    --sidebar-primary: 354 80% 64%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 270 20% 15%;
-    --sidebar-accent-foreground: 0 0% 90%;
-    --sidebar-border: 270 15% 18%;
-    --sidebar-ring: 270 100% 65%;
+    --sidebar-accent: 0 0% 94%;
+    --sidebar-accent-foreground: 0 0% 30%;
+    --sidebar-border: 0 0% 90%;
+    --sidebar-ring: 354 80% 64%;
   }
 
   .dark {
-    --background: 270 30% 4%;
-    --foreground: 0 0% 98%;
-    --card: 270 25% 8%;
-    --card-foreground: 0 0% 98%;
-    --popover: 270 25% 6%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 270 100% 65%;
+    /* Metrolist Dark Theme */
+    --background: 0 0% 6%;
+    --foreground: 0 0% 95%;
+
+    --card: 0 0% 10%;
+    --card-foreground: 0 0% 95%;
+
+    --popover: 0 0% 8%;
+    --popover-foreground: 0 0% 95%;
+
+    /* Metrolist Coral Red Primary */
+    --primary: 354 80% 64%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 270 20% 12%;
-    --secondary-foreground: 0 0% 90%;
-    --muted: 270 15% 16%;
-    --muted-foreground: 270 10% 55%;
-    --accent: 315 100% 55%;
+
+    /* Dark Secondary */
+    --secondary: 0 0% 14%;
+    --secondary-foreground: 0 0% 80%;
+
+    --muted: 0 0% 16%;
+    --muted-foreground: 0 0% 55%;
+
+    /* Accent */
+    --accent: 354 80% 64%;
     --accent-foreground: 0 0% 100%;
+
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 0 0% 98%;
-    --border: 270 15% 18%;
-    --input: 270 15% 18%;
-    --ring: 270 100% 65%;
+
+    --border: 0 0% 18%;
+    --input: 0 0% 18%;
+    --ring: 354 80% 64%;
+
+    /* Metrolist specific - Dark */
+    --surface-container: 0 0% 10%;
+    --surface-container-high: 0 0% 14%;
+    --on-surface-variant: 0 0% 65%;
+    --outline: 0 0% 30%;
+    --outline-variant: 0 0% 22%;
+
+    /* Sidebar Dark */
+    --sidebar-background: 0 0% 8%;
+    --sidebar-foreground: 0 0% 80%;
+    --sidebar-primary: 354 80% 64%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 0 0% 14%;
+    --sidebar-accent-foreground: 0 0% 80%;
+    --sidebar-border: 0 0% 18%;
+    --sidebar-ring: 354 80% 64%;
   }
 }
 
@@ -103,211 +117,64 @@
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
-    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
   }
 
-  /* Custom scrollbar */
+  /* Hide scrollbar for mobile-like experience */
   ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-  }
-
-  ::-webkit-scrollbar-track {
-    @apply bg-background;
-  }
-
-  ::-webkit-scrollbar-thumb {
-    @apply bg-muted rounded-full;
-  }
-
-  ::-webkit-scrollbar-thumb:hover {
-    @apply bg-muted-foreground/50;
+    width: 0;
+    height: 0;
   }
 }
 
 @layer utilities {
-  /* Glassmorphism */
-  .glass {
-    @apply backdrop-blur-xl border;
-    background: hsl(var(--glass) / 0.7);
-    border-color: hsl(var(--glass-border) / 0.3);
+  /* Surface containers like Material Design 3 */
+  .surface-container {
+    background: hsl(var(--surface-container));
   }
 
-  .glass-strong {
-    @apply backdrop-blur-2xl border;
-    background: hsl(var(--glass) / 0.85);
-    border-color: hsl(var(--glass-border) / 0.4);
+  .surface-container-high {
+    background: hsl(var(--surface-container-high));
   }
 
-  .glass-purple {
-    @apply backdrop-blur-xl border;
-    background: linear-gradient(135deg, hsl(270 30% 12% / 0.8) 0%, hsl(270 30% 8% / 0.9) 100%);
-    border-color: hsl(270 40% 30% / 0.3);
+  /* Mini player style */
+  .mini-player-container {
+    @apply rounded-full border;
+    background: hsl(var(--surface-container));
+    border-color: hsl(var(--outline-variant));
   }
 
-  /* Gradient text */
-  .text-gradient {
-    @apply bg-clip-text text-transparent;
-    background-image: var(--gradient-warm);
+  /* Chip styles like Metrolist */
+  .chip {
+    @apply px-4 py-2 rounded-full text-sm font-medium transition-colors;
   }
 
-  /* Glow effects */
-  .glow-primary {
-    box-shadow: var(--shadow-glow);
+  .chip-filled {
+    @apply bg-primary text-primary-foreground;
   }
 
-  .glow-neon {
-    box-shadow: var(--shadow-neon);
+  .chip-outlined {
+    @apply border bg-transparent;
+    border-color: hsl(var(--outline));
+    color: hsl(var(--on-surface-variant));
   }
 
-  .glow-sm {
-    box-shadow: 0 0 20px hsl(var(--primary) / 0.3);
+  .chip-outlined:hover {
+    background: hsl(var(--surface-container-high));
   }
 
-  .glow-ring {
-    box-shadow: 0 0 0 4px hsl(var(--primary) / 0.2), var(--shadow-glow);
+  /* Card elevation */
+  .elevation-1 {
+    box-shadow: 0 1px 3px 1px rgba(0, 0, 0, 0.15), 0 1px 2px 0 rgba(0, 0, 0, 0.3);
   }
 
-  /* Card styles */
-  .card-hover {
-    @apply transition-all duration-300 ease-out;
-  }
-
-  .card-hover:hover {
-    @apply scale-[1.02];
-    box-shadow: 0 8px 32px hsl(0 0% 0% / 0.4), 0 0 20px hsl(var(--primary) / 0.15);
-  }
-
-  .card-glass {
-    @apply rounded-[20px] overflow-hidden;
-    background: linear-gradient(145deg, hsl(var(--glass) / 0.6) 0%, hsl(var(--glass) / 0.3) 100%);
-    border: 1px solid hsl(var(--glass-border) / 0.2);
+  .elevation-2 {
+    box-shadow: 0 2px 6px 2px rgba(0, 0, 0, 0.15), 0 1px 2px 0 rgba(0, 0, 0, 0.3);
   }
 
   /* Smooth transitions */
   .transition-smooth {
-    @apply transition-all duration-300 ease-out;
-  }
-
-  /* Hero background */
-  .bg-hero-gradient {
-    background: var(--gradient-hero);
-  }
-
-  /* Player ring glow animation */
-  @keyframes ring-pulse {
-    0%, 100% {
-      box-shadow: 0 0 0 0 hsl(var(--primary) / 0.4), 0 0 40px hsl(var(--primary) / 0.3);
-    }
-    50% {
-      box-shadow: 0 0 0 8px hsl(var(--primary) / 0.1), 0 0 60px hsl(var(--primary) / 0.4);
-    }
-  }
-
-  .animate-ring-pulse {
-    animation: ring-pulse 2s ease-in-out infinite;
-  }
-
-  /* Album art rotation */
-  @keyframes spin-slow {
-    from {
-      transform: rotate(0deg);
-    }
-    to {
-      transform: rotate(360deg);
-    }
-  }
-
-  .animate-spin-slow {
-    animation: spin-slow 20s linear infinite;
-  }
-
-  .animate-spin-slow.paused {
-    animation-play-state: paused;
-  }
-
-  /* Player progress animation */
-  @keyframes pulse-glow {
-    0%, 100% {
-      box-shadow: 0 0 0 0 hsl(var(--primary) / 0.5);
-    }
-    50% {
-      box-shadow: 0 0 20px 4px hsl(var(--primary) / 0.25);
-    }
-  }
-
-  .animate-pulse-glow {
-    animation: pulse-glow 2s ease-in-out infinite;
-  }
-
-  /* Fade in animation */
-  @keyframes fade-in {
-    from {
-      opacity: 0;
-      transform: translateY(10px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  .animate-fade-in {
-    animation: fade-in 0.4s ease-out forwards;
-  }
-
-  /* Staggered animations */
-  .stagger-1 { animation-delay: 0.05s; }
-  .stagger-2 { animation-delay: 0.1s; }
-  .stagger-3 { animation-delay: 0.15s; }
-  .stagger-4 { animation-delay: 0.2s; }
-  .stagger-5 { animation-delay: 0.25s; }
-  .stagger-6 { animation-delay: 0.3s; }
-
-  /* Slide up animation for player */
-  @keyframes slide-up {
-    from {
-      opacity: 0;
-      transform: translateY(100%);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  .animate-slide-up {
-    animation: slide-up 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  }
-
-  /* Scale in animation */
-  @keyframes scale-in {
-    from {
-      opacity: 0;
-      transform: scale(0.95);
-    }
-    to {
-      opacity: 1;
-      transform: scale(1);
-    }
-  }
-
-  .animate-scale-in {
-    animation: scale-in 0.3s ease-out forwards;
-  }
-
-  /* Float animation */
-  @keyframes float {
-    0%, 100% {
-      transform: translateY(0);
-    }
-    50% {
-      transform: translateY(-6px);
-    }
-  }
-
-  .animate-float {
-    animation: float 3s ease-in-out infinite;
+    @apply transition-all duration-200 ease-out;
   }
 
   /* Hide scrollbar but keep functionality */
@@ -320,36 +187,74 @@
     display: none;
   }
 
-  /* Equalizer bars animation */
+  /* Equalizer animation */
   @keyframes equalizer {
-    0%, 100% {
-      height: 4px;
-    }
-    50% {
-      height: 16px;
-    }
+    0%, 100% { height: 4px; }
+    50% { height: 16px; }
   }
 
   .animate-equalizer {
     animation: equalizer 0.5s ease-in-out infinite;
   }
 
-  /* Gradient border effect */
-  .border-gradient {
-    position: relative;
+  /* Fade in */
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
 
-  .border-gradient::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    padding: 2px;
-    border-radius: inherit;
-    background: var(--gradient-warm);
-    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    pointer-events: none;
+  .animate-fade-in {
+    animation: fade-in 0.3s ease-out forwards;
+  }
+
+  /* Slide up for player */
+  @keyframes slide-up {
+    from {
+      opacity: 0;
+      transform: translateY(100%);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .animate-slide-up {
+    animation: slide-up 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  /* Staggered animations */
+  .stagger-1 { animation-delay: 0.05s; }
+  .stagger-2 { animation-delay: 0.1s; }
+  .stagger-3 { animation-delay: 0.15s; }
+  .stagger-4 { animation-delay: 0.2s; }
+
+  /* Icon button like Material */
+  .icon-button {
+    @apply p-3 rounded-full transition-colors;
+    background: transparent;
+  }
+
+  .icon-button:hover {
+    background: hsl(var(--foreground) / 0.08);
+  }
+
+  .icon-button:active {
+    background: hsl(var(--foreground) / 0.12);
+  }
+
+  /* Filled icon button */
+  .icon-button-filled {
+    @apply p-3 rounded-full transition-colors bg-primary text-primary-foreground;
+  }
+
+  .icon-button-filled:hover {
+    @apply bg-primary/90;
   }
 }
