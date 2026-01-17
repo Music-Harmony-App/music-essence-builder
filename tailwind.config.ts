@@ -16,11 +16,6 @@ export default {
       fontFamily: {
         sans: ["'Plus Jakarta Sans'", "system-ui", "sans-serif"],
       },
-      spacing: {
-        // 8pt grid system
-        '18': '4.5rem',
-        '22': '5.5rem',
-      },
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
@@ -65,23 +60,21 @@ export default {
           border: "hsl(var(--sidebar-border))",
           ring: "hsl(var(--sidebar-ring))",
         },
-        // Custom music app colors
-        coral: "hsl(var(--coral))",
-        "coral-glow": "hsl(var(--coral-glow))",
-        "neon-purple": "hsl(var(--neon-purple))",
-        magenta: "hsl(var(--magenta))",
-        "player-bg": "hsl(var(--player-bg))",
-        glass: "hsl(var(--glass))",
-        "glass-border": "hsl(var(--glass-border))",
+        // Material Design 3 surfaces
+        "surface-container": "hsl(var(--surface-container))",
+        "surface-container-high": "hsl(var(--surface-container-high))",
+        "on-surface-variant": "hsl(var(--on-surface-variant))",
+        outline: "hsl(var(--outline))",
+        "outline-variant": "hsl(var(--outline-variant))",
       },
       borderRadius: {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 4px)",
         sm: "calc(var(--radius) - 8px)",
-        xl: "1.5rem",
-        "2xl": "1.75rem",
-        "3xl": "2rem",
-        "4xl": "2.5rem",
+        xl: "1rem",
+        "2xl": "1.25rem",
+        "3xl": "1.5rem",
+        "4xl": "2rem",
       },
       keyframes: {
         "accordion-down": {
@@ -92,47 +85,10 @@ export default {
           from: { height: "var(--radix-accordion-content-height)" },
           to: { height: "0" },
         },
-        shimmer: {
-          "0%": { backgroundPosition: "-200% 0" },
-          "100%": { backgroundPosition: "200% 0" },
-        },
-        float: {
-          "0%, 100%": { transform: "translateY(0)" },
-          "50%": { transform: "translateY(-10px)" },
-        },
-        "spin-slow": {
-          from: { transform: "rotate(0deg)" },
-          to: { transform: "rotate(360deg)" },
-        },
-        "ring-pulse": {
-          "0%, 100%": { 
-            boxShadow: "0 0 0 0 hsl(var(--primary) / 0.4), 0 0 40px hsl(var(--primary) / 0.3)" 
-          },
-          "50%": { 
-            boxShadow: "0 0 0 8px hsl(var(--primary) / 0.1), 0 0 60px hsl(var(--primary) / 0.4)" 
-          },
-        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
-        shimmer: "shimmer 2s linear infinite",
-        float: "float 3s ease-in-out infinite",
-        "spin-slow": "spin-slow 20s linear infinite",
-        "ring-pulse": "ring-pulse 2s ease-in-out infinite",
-      },
-      backgroundImage: {
-        "gradient-warm": "var(--gradient-warm)",
-        "gradient-player": "var(--gradient-player)",
-        "gradient-card": "var(--gradient-card)",
-        "gradient-subtle": "var(--gradient-subtle)",
-        "gradient-hero": "var(--gradient-hero)",
-      },
-      boxShadow: {
-        glow: "var(--shadow-glow)",
-        card: "var(--shadow-card)",
-        player: "var(--shadow-player)",
-        neon: "var(--shadow-neon)",
       },
     },
   },
