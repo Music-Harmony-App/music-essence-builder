@@ -19,9 +19,10 @@ interface SongCardProps {
   song: Song;
   showPlayCount?: boolean;
   variant?: 'grid' | 'list';
+  showIndex?: number;
 }
 
-export function SongCard({ song, showPlayCount, variant = 'grid' }: SongCardProps) {
+export function SongCard({ song, showPlayCount, variant = 'grid', showIndex }: SongCardProps) {
   const { playSong, currentSong, isPlaying, progress, togglePlay } = usePlayer();
   const { user } = useAuth();
   const { data: likedSongs } = useLikedSongs();
@@ -69,6 +70,13 @@ export function SongCard({ song, showPlayCount, variant = 'grid' }: SongCardProp
           isCurrentSong && "bg-primary/10"
         )}
       >
+        {/* Track number */}
+        {showIndex !== undefined && (
+          <span className="w-6 text-center text-sm text-muted-foreground font-medium">
+            {showIndex}
+          </span>
+        )}
+        
         {/* Album art - rounded corners like Metrolist */}
         <div className="relative w-12 h-12 rounded-lg overflow-hidden flex-shrink-0">
           <img
