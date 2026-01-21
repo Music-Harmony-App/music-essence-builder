@@ -14,8 +14,13 @@ export interface YouTubeVideo {
 export interface ExploreData {
   trending: YouTubeVideo[];
   newReleases: YouTubeVideo[];
+  searchResults: YouTubeVideo[];
+  genreResults: YouTubeVideo[];
   isLoading: boolean;
+  isSearching: boolean;
+  isLoadingGenre: boolean;
   error: string | null;
+  selectedGenre: string | null;
 }
 
 // Parse YouTube ISO 8601 duration to readable format
@@ -65,8 +70,13 @@ function transformVideos(items: any[]): YouTubeVideo[] {
 export function useExploreData() {
   const [trending, setTrending] = useState<YouTubeVideo[]>([]);
   const [newReleases, setNewReleases] = useState<YouTubeVideo[]>([]);
+  const [searchResults, setSearchResults] = useState<YouTubeVideo[]>([]);
+  const [genreResults, setGenreResults] = useState<YouTubeVideo[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isSearching, setIsSearching] = useState(false);
+  const [isLoadingGenre, setIsLoadingGenre] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [selectedGenre, setSelectedGenre] = useState<string | null>(null);
 
   const fetchExploreData = useCallback(async () => {
     setIsLoading(true);
@@ -152,11 +162,136 @@ export function useExploreData() {
     fetchExploreData();
   }, [fetchExploreData]);
 
+  const searchYouTube = useCallback(async (query: string) => {
+    if (!query.trim()) {
+      setSearchResults([]);
+      return;
+    }
+
+    setIsSearching(true);
+    try {
+      const searchUrl = `https://krwlevjyvjihuhkxpigl.supabase.co/functions/v1/youtube-proxy?endpoint=search&q=${encodeURIComponent(query)}&maxResults=20`;
+      const response = await fetch(searchUrl, {
+        headers: {
+          'Authorization': `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtyd2xldmp5dmppaHVoa3hwaWdsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njc3NDc5ODksImV4cCI6MjA4MzMyMzk4OX0.0_BW1ybO95L09cqZdB2T4ESqZqnMn-5vAHJ6wzCZhWk`,
+        },
+      });
+
+      if (!response.ok) throw new Error('Search failed');
+
+      const json = await response.json();
+      if (json.error) throw new Error(json.error);
+
+      // Get video details for duration/stats
+      const videoIds = (json.items || []).map((item: any) => item.id?.videoId).filter(Boolean).join(',');
+      
+      if (videoIds) {
+        const detailsUrl = `https://krwlevjyvjihuhkxpigl.supabase.co/functions/v1/youtube-proxy?endpoint=videos&videoId=${videoIds}&maxResults=20`;
+        const detailsResponse = await fetch(detailsUrl, {
+          headers: {
+            'Authorization': `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtyd2xldmp5dmppaHVoa3hwaWdsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njc3NDc5ODksImV4cCI6MjA4MzMyMzk4OX0.0_BW1ybO95L09cqZdB2T4ESqZqnMn-5vAHJ6wzCZhWk`,
+          },
+        });
+
+        if (detailsResponse.ok) {
+          const detailsJson = await detailsResponse.json();
+          setSearchResults(transformVideos(detailsJson.items || []));
+        } else {
+          setSearchResults(transformVideos(json.items || []));
+        }
+      } else {
+        setSearchResults(transformVideos(json.items || []));
+      }
+    } catch (err) {
+      console.error('Search error:', err);
+    } finally {
+      setIsSearching(false);
+    }
+  }, []);
+
+  const searchByGenre = useCallback(async (genre: string) => {
+    if (selectedGenre === genre) {
+      setSelectedGenre(null);
+      setGenreResults([]);
+      return;
+    }
+
+    setSelectedGenre(genre);
+    setIsLoadingGenre(true);
+    
+    const genreQueries: Record<string, string> = {
+      'African': 'african music hits',
+      'Workout': 'workout music motivation',
+      'Commute': 'chill driving music',
+      'Hip-hop': 'hip hop rap music',
+      'Pop': 'pop music hits 2024',
+      'R&B': 'r&b soul music',
+      'Rock': 'rock music hits',
+      'Jazz': 'jazz music relaxing',
+    };
+
+    const query = genreQueries[genre] || `${genre} music`;
+
+    try {
+      const searchUrl = `https://krwlevjyvjihuhkxpigl.supabase.co/functions/v1/youtube-proxy?endpoint=search&q=${encodeURIComponent(query)}&maxResults=15`;
+      const response = await fetch(searchUrl, {
+        headers: {
+          'Authorization': `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtyd2xldmp5dmppaHVoa3hwaWdsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njc3NDc5ODksImV4cCI6MjA4MzMyMzk4OX0.0_BW1ybO95L09cqZdB2T4ESqZqnMn-5vAHJ6wzCZhWk`,
+        },
+      });
+
+      if (!response.ok) throw new Error('Genre search failed');
+
+      const json = await response.json();
+      if (json.error) throw new Error(json.error);
+
+      const videoIds = (json.items || []).map((item: any) => item.id?.videoId).filter(Boolean).join(',');
+      
+      if (videoIds) {
+        const detailsUrl = `https://krwlevjyvjihuhkxpigl.supabase.co/functions/v1/youtube-proxy?endpoint=videos&videoId=${videoIds}&maxResults=15`;
+        const detailsResponse = await fetch(detailsUrl, {
+          headers: {
+            'Authorization': `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtyd2xldmp5dmppaHVoa3hwaWdsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njc3NDc5ODksImV4cCI6MjA4MzMyMzk4OX0.0_BW1ybO95L09cqZdB2T4ESqZqnMn-5vAHJ6wzCZhWk`,
+          },
+        });
+
+        if (detailsResponse.ok) {
+          const detailsJson = await detailsResponse.json();
+          setGenreResults(transformVideos(detailsJson.items || []));
+        } else {
+          setGenreResults(transformVideos(json.items || []));
+        }
+      }
+    } catch (err) {
+      console.error('Genre search error:', err);
+    } finally {
+      setIsLoadingGenre(false);
+    }
+  }, [selectedGenre]);
+
+  const clearSearch = useCallback(() => {
+    setSearchResults([]);
+  }, []);
+
+  const clearGenre = useCallback(() => {
+    setSelectedGenre(null);
+    setGenreResults([]);
+  }, []);
+
   return {
     trending,
     newReleases,
+    searchResults,
+    genreResults,
     isLoading,
+    isSearching,
+    isLoadingGenre,
     error,
+    selectedGenre,
     refresh: fetchExploreData,
+    searchYouTube,
+    searchByGenre,
+    clearSearch,
+    clearGenre,
   };
 }

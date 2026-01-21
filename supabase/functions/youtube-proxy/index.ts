@@ -25,6 +25,7 @@ serve(async (req) => {
     const videoCategoryId = url.searchParams.get('videoCategoryId') || '10'; // 10 = Music category
     const chart = url.searchParams.get('chart') || '';
     const videoId = url.searchParams.get('videoId') || '';
+    const playlistId = url.searchParams.get('playlistId') || '';
 
     let youtubeUrl: string;
 
@@ -58,6 +59,15 @@ serve(async (req) => {
         regionCode: 'US',
       });
       youtubeUrl = `${YOUTUBE_API_BASE}/videos?${params}`;
+    } else if (endpoint === 'playlist') {
+      // Fetch playlist items
+      const params = new URLSearchParams({
+        key: apiKey,
+        part: 'snippet,contentDetails',
+        maxResults,
+        playlistId,
+      });
+      youtubeUrl = `${YOUTUBE_API_BASE}/playlistItems?${params}`;
     } else {
       throw new Error(`Unknown endpoint: ${endpoint}`);
     }
