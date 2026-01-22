@@ -9,11 +9,10 @@ import {
   Repeat,
   Repeat1,
   Heart,
-  Share2,
-  ListPlus,
   Loader2,
   Volume2,
   AlertCircle,
+  Video,
 } from 'lucide-react';
 import { usePlayer } from '@/context/PlayerContext';
 import { cn } from '@/lib/utils';
@@ -43,6 +42,7 @@ export function FullPlayer() {
     minimizePlayer,
     isPlayerExpanded,
     clearError,
+    toggleVideoMode,
   } = usePlayer();
 
   if (!isPlayerExpanded || !currentSong) return null;
@@ -77,8 +77,12 @@ export function FullPlayer() {
           <p className="text-xs text-muted-foreground uppercase tracking-wider">Now Playing</p>
         </div>
         
-        <button className="icon-button">
-          <MoreVertical className="w-6 h-6" />
+        <button 
+          onClick={toggleVideoMode}
+          className="icon-button"
+          title="Watch video"
+        >
+          <Video className="w-6 h-6" />
         </button>
       </div>
 

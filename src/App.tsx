@@ -9,6 +9,7 @@ import { ThemeProvider } from "@/context/ThemeContext";
 import { BottomNav } from "@/components/BottomNav";
 import { MiniPlayer } from "@/components/MiniPlayer";
 import { FullPlayer } from "@/components/FullPlayer";
+import { VideoPlayerModal } from "@/components/VideoPlayerModal";
 import Home from "./pages/Home";
 import Explore from "./pages/Explore";
 import Library from "./pages/Library";
@@ -53,6 +54,7 @@ const App = () => (
                 <MiniPlayer />
                 <BottomNav />
                 <FullPlayer />
+                <VideoPlayerModal />
               </div>
             </BrowserRouter>
           </PlayerProvider>
