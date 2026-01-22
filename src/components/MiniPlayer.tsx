@@ -1,11 +1,11 @@
-import { Play, Pause, Loader2, AlertCircle } from 'lucide-react';
+import { Play, Pause, Loader2, AlertCircle, Video } from 'lucide-react';
 import { usePlayer } from '@/context/PlayerContext';
 import { cn } from '@/lib/utils';
 
 const PLACEHOLDER_IMAGE = 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=100&h=100&fit=crop';
 
 export function MiniPlayer() {
-  const { currentSong, isPlaying, isLoading, playerError, togglePlay, expandPlayer, progress } = usePlayer();
+  const { currentSong, isPlaying, isLoading, playerError, togglePlay, expandPlayer, progress, toggleVideoMode } = usePlayer();
 
   if (!currentSong) return null;
 
@@ -75,6 +75,18 @@ export function MiniPlayer() {
               )}
             </p>
           </div>
+
+          {/* Video button */}
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              toggleVideoMode();
+            }}
+            className="icon-button w-10 h-10 flex items-center justify-center"
+            title="Watch video"
+          >
+            <Video className="w-5 h-5" />
+          </button>
 
           {/* Play/Pause button */}
           <button
