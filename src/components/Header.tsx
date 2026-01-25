@@ -35,8 +35,8 @@ export function Header({ showLogo = true, showSearch = true, showSettings = fals
             ) : null}
             <div>
               <p className="text-sm text-muted-foreground">{getGreeting()}</p>
-              <h1 className="text-lg font-semibold text-foreground">
-                {user ? user.email?.split('@')[0] : 'Metrolist'}
+            <h1 className="text-lg font-semibold text-foreground">
+                {user ? user.email?.split('@')[0] : 'VibeStream'}
               </h1>
             </div>
           </div>
