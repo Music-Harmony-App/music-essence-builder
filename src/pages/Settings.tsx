@@ -1,13 +1,30 @@
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Sun, Moon, Monitor, ChevronRight, LogOut, User, Bell, Music, Info, Shield } from 'lucide-react';
+import { 
+  ArrowLeft, Sun, Moon, Monitor, ChevronRight, LogOut, User, Bell, 
+  Music, Info, Shield, Database, Volume2, Wifi, WifiOff, Eye, EyeOff,
+  Trash2, Download, Loader2, Sparkles
+} from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
 import { useAuth } from '@/context/AuthContext';
+import { useSettings, AudioQuality } from '@/context/SettingsContext';
 import { cn } from '@/lib/utils';
+import { Switch } from '@/components/ui/switch';
+import { Slider } from '@/components/ui/slider';
+import { Button } from '@/components/ui/button';
+import { toast } from 'sonner';
 
 export default function Settings() {
   const navigate = useNavigate();
-  const { theme, setTheme, resolvedTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
   const { user, signOut } = useAuth();
+  const { settings, updateSetting, clearCache, getCacheSize } = useSettings();
+  const [cacheSize, setCacheSize] = useState(0);
+  const [isClearing, setIsClearing] = useState(false);
+
+  useEffect(() => {
+    getCacheSize().then(setCacheSize);
+  }, [getCacheSize]);
 
   const themeOptions = [
     { id: 'light' as const, label: 'Light', icon: Sun },
@@ -15,28 +32,24 @@ export default function Settings() {
     { id: 'system' as const, label: 'System', icon: Monitor },
   ];
 
-  const settingsSections = [
-    {
-      title: 'Account',
-      items: [
-        { icon: User, label: 'Profile', subtitle: user?.email || 'Not signed in', action: () => navigate('/profile') },
-        { icon: Bell, label: 'Notifications', subtitle: 'Manage notifications', action: () => {} },
-      ],
-    },
-    {
-      title: 'Playback',
-      items: [
-        { icon: Music, label: 'Audio Quality', subtitle: 'High quality', action: () => {} },
-      ],
-    },
-    {
-      title: 'About',
-      items: [
-        { icon: Info, label: 'Version', subtitle: '1.0.0', action: () => {} },
-        { icon: Shield, label: 'Privacy Policy', subtitle: '', action: () => {} },
-      ],
-    },
+  const audioQualityOptions: { id: AudioQuality; label: string; description: string }[] = [
+    { id: 'low', label: 'Low', description: 'Uses less data' },
+    { id: 'normal', label: 'Normal', description: 'Balanced quality' },
+    { id: 'high', label: 'High', description: 'Best audio quality' },
   ];
+
+  const handleClearCache = async () => {
+    setIsClearing(true);
+    try {
+      await clearCache();
+      setCacheSize(0);
+      toast.success('Cache cleared successfully');
+    } catch {
+      toast.error('Failed to clear cache');
+    } finally {
+      setIsClearing(false);
+    }
+  };
 
   const handleSignOut = async () => {
     await signOut();
@@ -92,37 +105,249 @@ export default function Settings() {
           </div>
         </section>
 
-        {/* Other Settings */}
-        {settingsSections.map((section) => (
-          <section key={section.title}>
-            <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide mb-3">
-              {section.title}
-            </h2>
-            <div className="bg-secondary/50 rounded-xl border border-border overflow-hidden divide-y divide-border">
-              {section.items.map((item, idx) => {
-                const Icon = item.icon;
-                return (
-                  <button
-                    key={idx}
-                    onClick={item.action}
-                    className="w-full flex items-center gap-4 p-4 hover:bg-secondary/80 transition-colors"
-                  >
-                    <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                      <Icon className="w-5 h-5 text-primary" />
-                    </div>
-                    <div className="flex-1 text-left">
-                      <p className="text-sm font-medium">{item.label}</p>
-                      {item.subtitle && (
-                        <p className="text-xs text-muted-foreground">{item.subtitle}</p>
+        {/* Audio Section */}
+        <section>
+          <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide mb-3">
+            Audio & Playback
+          </h2>
+          <div className="bg-secondary/50 rounded-xl border border-border overflow-hidden divide-y divide-border">
+            {/* Audio Quality */}
+            <div className="p-4">
+              <div className="flex items-center gap-3 mb-3">
+                <Volume2 className="w-5 h-5 text-primary" />
+                <span className="text-sm font-medium">Audio Quality</span>
+              </div>
+              <div className="flex gap-2">
+                {audioQualityOptions.map((option) => {
+                  const isActive = settings.audioQuality === option.id;
+                  return (
+                    <button
+                      key={option.id}
+                      onClick={() => updateSetting('audioQuality', option.id)}
+                      className={cn(
+                        "flex-1 py-2 px-3 rounded-lg text-xs font-medium transition-all",
+                        isActive 
+                          ? "bg-primary text-primary-foreground" 
+                          : "bg-background border border-border hover:bg-secondary"
                       )}
-                    </div>
-                    <ChevronRight className="w-5 h-5 text-muted-foreground" />
-                  </button>
-                );
-              })}
+                    >
+                      {option.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </section>
-        ))}
+
+            {/* Crossfade */}
+            <div className="p-4">
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-3">
+                  <Music className="w-5 h-5 text-primary" />
+                  <div>
+                    <span className="text-sm font-medium">Crossfade</span>
+                    <p className="text-xs text-muted-foreground">Blend tracks together</p>
+                  </div>
+                </div>
+                <Switch
+                  checked={settings.crossfadeEnabled}
+                  onCheckedChange={(checked) => updateSetting('crossfadeEnabled', checked)}
+                />
+              </div>
+              {settings.crossfadeEnabled && (
+                <div className="mt-3">
+                  <div className="flex justify-between text-xs text-muted-foreground mb-2">
+                    <span>Duration</span>
+                    <span>{settings.crossfadeDuration}s</span>
+                  </div>
+                  <Slider
+                    value={[settings.crossfadeDuration]}
+                    onValueChange={(v) => updateSetting('crossfadeDuration', v[0])}
+                    min={1}
+                    max={12}
+                    step={1}
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* Gapless Playback */}
+            <div className="p-4 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <Music className="w-5 h-5 text-primary" />
+                <div>
+                  <span className="text-sm font-medium">Gapless Playback</span>
+                  <p className="text-xs text-muted-foreground">No silence between tracks</p>
+                </div>
+              </div>
+              <Switch
+                checked={settings.gaplessPlayback}
+                onCheckedChange={(checked) => updateSetting('gaplessPlayback', checked)}
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* Data & Storage Section */}
+        <section>
+          <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide mb-3">
+            Data & Storage
+          </h2>
+          <div className="bg-secondary/50 rounded-xl border border-border overflow-hidden divide-y divide-border">
+            {/* Data Saver */}
+            <div className="p-4 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <Wifi className="w-5 h-5 text-primary" />
+                <div>
+                  <span className="text-sm font-medium">Data Saver</span>
+                  <p className="text-xs text-muted-foreground">Reduce data usage on mobile</p>
+                </div>
+              </div>
+              <Switch
+                checked={settings.dataSaverMode}
+                onCheckedChange={(checked) => updateSetting('dataSaverMode', checked)}
+              />
+            </div>
+
+            {/* Cache */}
+            <div className="p-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <Database className="w-5 h-5 text-primary" />
+                  <div>
+                    <span className="text-sm font-medium">Cache</span>
+                    <p className="text-xs text-muted-foreground">{cacheSize} MB used</p>
+                  </div>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleClearCache}
+                  disabled={isClearing}
+                  className="rounded-full text-xs"
+                >
+                  {isClearing ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <>
+                      <Trash2 className="w-3 h-3 mr-1" />
+                      Clear
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Privacy Section */}
+        <section>
+          <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide mb-3">
+            Privacy
+          </h2>
+          <div className="bg-secondary/50 rounded-xl border border-border overflow-hidden divide-y divide-border">
+            <div className="p-4 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                {settings.privateListeningMode ? (
+                  <EyeOff className="w-5 h-5 text-primary" />
+                ) : (
+                  <Eye className="w-5 h-5 text-primary" />
+                )}
+                <div>
+                  <span className="text-sm font-medium">Private Listening</span>
+                  <p className="text-xs text-muted-foreground">Hide your activity</p>
+                </div>
+              </div>
+              <Switch
+                checked={settings.privateListeningMode}
+                onCheckedChange={(checked) => updateSetting('privateListeningMode', checked)}
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* Notifications Section */}
+        <section>
+          <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide mb-3">
+            Notifications
+          </h2>
+          <div className="bg-secondary/50 rounded-xl border border-border overflow-hidden divide-y divide-border">
+            <div className="p-4 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <Bell className="w-5 h-5 text-primary" />
+                <div>
+                  <span className="text-sm font-medium">New Releases</span>
+                  <p className="text-xs text-muted-foreground">From followed artists</p>
+                </div>
+              </div>
+              <Switch
+                checked={settings.notifyNewReleases}
+                onCheckedChange={(checked) => updateSetting('notifyNewReleases', checked)}
+              />
+            </div>
+            <div className="p-4 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <Bell className="w-5 h-5 text-primary" />
+                <div>
+                  <span className="text-sm font-medium">Playlist Updates</span>
+                  <p className="text-xs text-muted-foreground">Collaborative playlists</p>
+                </div>
+              </div>
+              <Switch
+                checked={settings.notifyPlaylistUpdates}
+                onCheckedChange={(checked) => updateSetting('notifyPlaylistUpdates', checked)}
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* Account Section */}
+        <section>
+          <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide mb-3">
+            Account
+          </h2>
+          <div className="bg-secondary/50 rounded-xl border border-border overflow-hidden divide-y divide-border">
+            <button
+              onClick={() => navigate('/profile')}
+              className="w-full flex items-center gap-4 p-4 hover:bg-secondary/80 transition-colors"
+            >
+              <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                <User className="w-5 h-5 text-primary" />
+              </div>
+              <div className="flex-1 text-left">
+                <p className="text-sm font-medium">Profile</p>
+                <p className="text-xs text-muted-foreground">{user?.email || 'Not signed in'}</p>
+              </div>
+              <ChevronRight className="w-5 h-5 text-muted-foreground" />
+            </button>
+          </div>
+        </section>
+
+        {/* About Section */}
+        <section>
+          <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide mb-3">
+            About
+          </h2>
+          <div className="bg-secondary/50 rounded-xl border border-border overflow-hidden divide-y divide-border">
+            <div className="flex items-center gap-4 p-4">
+              <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                <Sparkles className="w-5 h-5 text-primary" />
+              </div>
+              <div className="flex-1">
+                <p className="text-sm font-medium">VibeStream</p>
+                <p className="text-xs text-muted-foreground">Version 2.0.0</p>
+              </div>
+            </div>
+            <button className="w-full flex items-center gap-4 p-4 hover:bg-secondary/80 transition-colors">
+              <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                <Shield className="w-5 h-5 text-primary" />
+              </div>
+              <div className="flex-1 text-left">
+                <p className="text-sm font-medium">Privacy Policy</p>
+              </div>
+              <ChevronRight className="w-5 h-5 text-muted-foreground" />
+            </button>
+          </div>
+        </section>
 
         {/* Sign Out */}
         {user && (
