@@ -5,12 +5,14 @@ import { PlaylistCard } from '@/components/PlaylistCard';
 import { SongCard } from '@/components/SongCard';
 import { SectionHeader } from '@/components/SectionHeader';
 import { CreatePlaylistModal } from '@/components/CreatePlaylistModal';
+import { PendingInvites } from '@/components/PendingInvites';
 import { usePlaylists } from '@/hooks/usePlaylists';
 import { useLikedSongs } from '@/hooks/useLikedSongs';
 import { useListeningHistory } from '@/hooks/useListeningHistory';
+import { useCollaborativePlaylists } from '@/hooks/usePlaylistCollaborators';
 import { useAuth } from '@/context/AuthContext';
 import { usePlayer } from '@/context/PlayerContext';
-import { Download, History, Heart, ListMusic, Music, Plus, LogIn, AlertTriangle, Play } from 'lucide-react';
+import { Download, History, Heart, ListMusic, Music, Plus, LogIn, AlertTriangle, Play, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -46,6 +48,8 @@ export default function Library() {
     error: historyError,
     refetch: refetchHistory,
   } = useListeningHistory();
+
+  const { data: collaborativePlaylists = [] } = useCollaborativePlaylists();
 
   const isLoading = playlistsLoading || likedLoading || historyLoading;
   const hasError = playlistsIsError || likedIsError || historyIsError;
@@ -318,6 +322,11 @@ export default function Library() {
               </div>
             </section>
 
+            {/* Pending Invites */}
+            <section className="px-4 py-2">
+              <PendingInvites />
+            </section>
+
             {/* Your Playlists */}
             <section className="py-4">
               <div className="px-4 flex items-center justify-between mb-3">
@@ -360,6 +369,34 @@ export default function Library() {
                 </div>
               )}
             </section>
+
+            {/* Collaborative Playlists */}
+            {collaborativePlaylists.length > 0 && (
+              <section className="py-4">
+                <div className="px-4 flex items-center gap-2 mb-3">
+                  <Users className="w-4 h-4 text-primary" />
+                  <SectionHeader title="Shared with you" />
+                </div>
+                
+                <div className="flex gap-3 overflow-x-auto scrollbar-hide px-4">
+                  {collaborativePlaylists.map((collab: any, idx: number) => (
+                    <div 
+                      key={collab.id}
+                      className="min-w-[140px] max-w-[140px] animate-fade-in opacity-0"
+                      style={{ animationDelay: `${idx * 0.05}s` }}
+                    >
+                      <PlaylistCard playlist={{
+                        id: collab.playlist?.id,
+                        name: collab.playlist?.name || 'Playlist',
+                        owner: collab.playlist?.owner?.username || 'Friend',
+                        songCount: 0,
+                        coverImages: collab.playlist?.cover_url ? [collab.playlist.cover_url] : [],
+                      }} />
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
 
             {/* Recently Played */}
             {recentlyPlayed.length > 0 && (

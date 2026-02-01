@@ -31,6 +31,8 @@ import {
 import { usePlaylist, useUpdatePlaylist, useDeletePlaylist, useRemoveSongFromPlaylist } from '@/hooks/usePlaylists';
 import { usePlayer } from '@/context/PlayerContext';
 import { useAuth } from '@/context/AuthContext';
+import { CollaboratorDialog } from '@/components/CollaboratorDialog';
+import { usePlaylistCollaborators, usePlaylistRealtimeSync } from '@/hooks/usePlaylistCollaborators';
 
 export default function PlaylistDetail() {
   const { id } = useParams<{ id: string }>();
@@ -39,9 +41,13 @@ export default function PlaylistDetail() {
   const { playSong, isPlaying, currentSong, togglePlay, setQueue } = usePlayer();
   
   const { data: playlist, isLoading } = usePlaylist(id || '');
+  const { data: collaborators = [] } = usePlaylistCollaborators(id || '');
   const updatePlaylist = useUpdatePlaylist();
   const deletePlaylist = useDeletePlaylist();
   const removeSong = useRemoveSongFromPlaylist();
+
+  // Enable real-time sync for collaborative editing
+  usePlaylistRealtimeSync(id || '');
 
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
@@ -49,6 +55,10 @@ export default function PlaylistDetail() {
   const [editDescription, setEditDescription] = useState('');
 
   const isOwner = user?.id === playlist?.user_id;
+  const isCollaborator = collaborators.some(
+    (c) => c.user_id === user?.id && c.role === 'editor' && c.accepted_at
+  );
+  const canEdit = isOwner || isCollaborator;
 
   const handleEditOpen = () => {
     setEditName(playlist?.name || '');
@@ -214,7 +224,25 @@ export default function PlaylistDetail() {
           <Play className="w-6 h-6 fill-current" />
         </Button>
 
-        {isOwner && (
+        {/* Collaborator Dialog - Always visible for owners */}
+        {isOwner && playlist && (
+          <CollaboratorDialog
+            playlistId={id || ''}
+            playlistName={playlist.name}
+            ownerId={playlist.user_id}
+            currentUserId={user?.id}
+          />
+        )}
+
+        {/* Show collaborative badge if user is a collaborator */}
+        {isCollaborator && !isOwner && (
+          <div className="flex items-center gap-1 px-2 py-1 bg-primary/10 rounded-full text-xs text-primary">
+            <Edit2 className="w-3 h-3" />
+            Collaborator
+          </div>
+        )}
+
+        {canEdit && (
           <>
             <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
               <DialogTrigger asChild>
@@ -250,26 +278,30 @@ export default function PlaylistDetail() {
               </DialogContent>
             </Dialog>
 
-            <AlertDialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
-              <Button variant="ghost" size="icon" onClick={() => setIsDeleteOpen(true)}>
-                <Trash2 className="w-5 h-5 text-destructive" />
-              </Button>
-              <AlertDialogContent className="bg-card border-border">
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Delete Playlist?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    This action cannot be undone. This will permanently delete "{playlist.name}".
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction onClick={handleDelete} className="bg-destructive">
-                    Delete
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
           </>
+        )}
+
+        {/* Delete - Owner only */}
+        {isOwner && (
+          <AlertDialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
+            <Button variant="ghost" size="icon" onClick={() => setIsDeleteOpen(true)}>
+              <Trash2 className="w-5 h-5 text-destructive" />
+            </Button>
+            <AlertDialogContent className="bg-card border-border">
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete Playlist?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  This action cannot be undone. This will permanently delete "{playlist.name}".
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={handleDelete} className="bg-destructive">
+                  Delete
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         )}
       </div>
 
@@ -320,7 +352,7 @@ export default function PlaylistDetail() {
                       {formatDuration(ps.songs.duration_seconds)}
                     </span>
 
-                    {isOwner && (
+                    {canEdit && (
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button
