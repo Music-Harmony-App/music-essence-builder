@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { 
   ChevronDown, 
   Play, 
@@ -13,13 +13,18 @@ import {
   Volume2,
   AlertCircle,
   Video,
-  ListMusic,
+  Moon,
   Mic2,
+  MoreVertical,
 } from 'lucide-react';
 import { usePlayer } from '@/context/PlayerContext';
+import { useAuth } from '@/context/AuthContext';
+import { useLikedSongs, useLikeSong, useUnlikeSong } from '@/hooks/useLikedSongs';
 import { cn } from '@/lib/utils';
 import { Slider } from '@/components/ui/slider';
 import { LyricsDisplay } from '@/components/LyricsDisplay';
+import { SleepTimerModal } from '@/components/SleepTimerModal';
+import { SongOptionsSheet } from '@/components/SongOptionsSheet';
 
 const PLACEHOLDER_IMAGE = 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=400&h=400&fit=crop';
 
@@ -35,6 +40,7 @@ export function FullPlayer() {
     duration,
     volume,
     playerError,
+    sleepTimerEnd,
     togglePlay,
     nextSong,
     prevSong,
@@ -46,9 +52,52 @@ export function FullPlayer() {
     isPlayerExpanded,
     clearError,
     toggleVideoMode,
+    setSleepTimer,
   } = usePlayer();
 
+  const { user } = useAuth();
+  const { data: likedSongs } = useLikedSongs();
+  const likeSongMutation = useLikeSong();
+  const unlikeSongMutation = useUnlikeSong();
+
   const [showLyrics, setShowLyrics] = useState(false);
+  const [showSleepTimer, setShowSleepTimer] = useState(false);
+  const [showOptions, setShowOptions] = useState(false);
+  const [sleepTimeRemaining, setSleepTimeRemaining] = useState<string | null>(null);
+
+  const isLiked = currentSong && likedSongs?.some(ls => ls.song_id === currentSong.id);
+
+  // Update sleep timer display
+  useEffect(() => {
+    if (!sleepTimerEnd) {
+      setSleepTimeRemaining(null);
+      return;
+    }
+
+    const updateRemaining = () => {
+      const remaining = sleepTimerEnd - Date.now();
+      if (remaining <= 0) {
+        setSleepTimeRemaining(null);
+        return;
+      }
+      const minutes = Math.floor(remaining / 60000);
+      const seconds = Math.floor((remaining % 60000) / 1000);
+      setSleepTimeRemaining(`${minutes}:${seconds.toString().padStart(2, '0')}`);
+    };
+
+    updateRemaining();
+    const interval = setInterval(updateRemaining, 1000);
+    return () => clearInterval(interval);
+  }, [sleepTimerEnd]);
+
+  const handleLike = () => {
+    if (!user || !currentSong) return;
+    if (isLiked) {
+      unlikeSongMutation.mutate(currentSong.id);
+    } else {
+      likeSongMutation.mutate(currentSong.id);
+    }
+  };
 
   if (!isPlayerExpanded || !currentSong) return null;
 
@@ -81,6 +130,12 @@ export function FullPlayer() {
           
           <div className="text-center">
             <p className="text-xs text-muted-foreground uppercase tracking-wider">Now Playing</p>
+            {sleepTimeRemaining && (
+              <p className="text-xs text-primary font-medium flex items-center justify-center gap-1 mt-1">
+                <Moon className="w-3 h-3" />
+                {sleepTimeRemaining}
+              </p>
+            )}
           </div>
           
           <div className="flex items-center gap-1">
@@ -92,11 +147,11 @@ export function FullPlayer() {
               <Mic2 className="w-5 h-5" />
             </button>
             <button 
-              onClick={toggleVideoMode}
+              onClick={() => setShowOptions(true)}
               className="icon-button"
-              title="Watch video"
+              title="More options"
             >
-              <Video className="w-5 h-5" />
+              <MoreVertical className="w-5 h-5" />
             </button>
           </div>
         </div>
@@ -147,8 +202,11 @@ export function FullPlayer() {
                 {currentSong.artist}
               </p>
             </div>
-            <button className="icon-button">
-              <Heart className="w-6 h-6" />
+            <button 
+              onClick={handleLike}
+              className={cn("icon-button", isLiked && "text-primary")}
+            >
+              <Heart className={cn("w-6 h-6", isLiked && "fill-current")} />
             </button>
           </div>
         </div>
@@ -223,8 +281,18 @@ export function FullPlayer() {
           </button>
         </div>
 
-        {/* Volume */}
+        {/* Bottom Row - Volume and Actions */}
         <div className="flex items-center gap-3 px-6 pb-8">
+          <button 
+            onClick={() => setShowSleepTimer(true)}
+            className={cn(
+              "icon-button p-2",
+              sleepTimerEnd && "text-primary"
+            )}
+            title="Sleep timer"
+          >
+            <Moon className="w-5 h-5" />
+          </button>
           <Volume2 className="w-5 h-5 text-muted-foreground" />
           <Slider
             value={[volume]}
@@ -233,6 +301,13 @@ export function FullPlayer() {
             step={1}
             className="flex-1"
           />
+          <button 
+            onClick={toggleVideoMode}
+            className="icon-button p-2"
+            title="Watch video"
+          >
+            <Video className="w-5 h-5" />
+          </button>
         </div>
       </div>
 
@@ -240,6 +315,21 @@ export function FullPlayer() {
       <LyricsDisplay 
         isVisible={showLyrics} 
         onClose={() => setShowLyrics(false)} 
+      />
+
+      {/* Sleep Timer Modal */}
+      <SleepTimerModal
+        isOpen={showSleepTimer}
+        onClose={() => setShowSleepTimer(false)}
+        sleepTimerEnd={sleepTimerEnd}
+        onSetTimer={setSleepTimer}
+      />
+
+      {/* Song Options Sheet */}
+      <SongOptionsSheet
+        song={currentSong}
+        isOpen={showOptions}
+        onClose={() => setShowOptions(false)}
       />
     </>
   );

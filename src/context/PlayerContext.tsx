@@ -28,6 +28,7 @@ interface PlayerContextType {
   isVideoMode: boolean;
   playerError: string | null;
   queue: Song[];
+  sleepTimerEnd: number | null;
   play: () => void;
   pause: () => void;
   togglePlay: () => void;
@@ -43,10 +44,12 @@ interface PlayerContextType {
   playSong: (song: Song) => void;
   playFromJamendo: (song: FormattedSong) => void;
   addToQueue: (song: Song) => void;
+  removeFromQueue: (songId: string) => void;
   clearQueue: () => void;
   setQueue: (songs: Song[]) => void;
   toggleVideoMode: () => void;
   clearError: () => void;
+  setSleepTimer: (minutes: number | null) => void;
 }
 
 const PlayerContext = createContext<PlayerContextType | undefined>(undefined);
@@ -99,6 +102,46 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [playerError, setPlayerError] = useState<string | null>(null);
   const [queue, setQueueState] = useState<Song[]>([]);
   const [isPlayerReady, setIsPlayerReady] = useState(false);
+  const [sleepTimerEnd, setSleepTimerEnd] = useState<number | null>(null);
+  const sleepTimerRef = useRef<number | null>(null);
+
+  // Sleep timer effect
+  useEffect(() => {
+    if (!sleepTimerEnd) return;
+
+    const checkTimer = () => {
+      if (Date.now() >= sleepTimerEnd) {
+        // Fade out and pause
+        if (playerRef.current && isPlayerReady) {
+          const fadeSteps = 10;
+          let currentStep = 0;
+          const originalVolume = volume;
+          
+          const fadeInterval = setInterval(() => {
+            currentStep++;
+            const newVolume = originalVolume * (1 - currentStep / fadeSteps);
+            playerRef.current?.setVolume(Math.max(0, newVolume));
+            
+            if (currentStep >= fadeSteps) {
+              clearInterval(fadeInterval);
+              playerRef.current?.pauseVideo();
+              playerRef.current?.setVolume(originalVolume);
+              setSleepTimerEnd(null);
+            }
+          }, 200);
+        } else {
+          setSleepTimerEnd(null);
+        }
+      }
+    };
+
+    sleepTimerRef.current = window.setInterval(checkTimer, 1000);
+    return () => {
+      if (sleepTimerRef.current) {
+        clearInterval(sleepTimerRef.current);
+      }
+    };
+  }, [sleepTimerEnd, volume, isPlayerReady]);
 
   // Extract YouTube ID from song
   const getYouTubeId = useCallback((song: Song | null): string | null => {
@@ -397,6 +440,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     }
   }, [queue]);
 
+  const removeFromQueue = useCallback((songId: string) => {
+    setQueueState(prev => prev.filter(s => s.id !== songId));
+  }, []);
+
   const clearQueue = () => {
     setQueueState([]);
   };
@@ -412,6 +459,20 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const clearError = () => {
     setPlayerError(null);
   };
+
+  const setSleepTimer = useCallback((minutes: number | null) => {
+    if (minutes === null) {
+      setSleepTimerEnd(null);
+    } else if (minutes === -1) {
+      // End of current track - set timer to current track remaining time
+      if (duration > 0 && currentTime < duration) {
+        const remainingMs = (duration - currentTime) * 1000;
+        setSleepTimerEnd(Date.now() + remainingMs);
+      }
+    } else {
+      setSleepTimerEnd(Date.now() + minutes * 60 * 1000);
+    }
+  }, [duration, currentTime]);
 
   return (
     <PlayerContext.Provider
@@ -429,6 +490,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         isVideoMode,
         playerError,
         queue,
+        sleepTimerEnd,
         play,
         pause,
         togglePlay,
@@ -444,10 +506,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         playSong,
         playFromJamendo,
         addToQueue,
+        removeFromQueue,
         clearQueue,
         setQueue,
         toggleVideoMode,
         clearError,
+        setSleepTimer,
       }}
     >
       {children}
