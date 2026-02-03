@@ -11,6 +11,7 @@ export interface Song {
   audioUrl?: string;
   plays?: string;
   jamendoId?: string;
+  youtubeId?: string;
 }
 
 export interface Playlist {

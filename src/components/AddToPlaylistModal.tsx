@@ -4,9 +4,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Plus, Music, Check, Loader2 } from 'lucide-react';
 import { usePlaylists, useCreatePlaylist, useAddSongToPlaylist } from '@/hooks/usePlaylists';
+import { useEnsureSongExists } from '@/hooks/useEnsureSongExists';
 import { useAuth } from '@/context/AuthContext';
 import { Song } from '@/types/music';
 import { cn } from '@/lib/utils';
+import { toast } from 'sonner';
 
 interface AddToPlaylistModalProps {
   isOpen: boolean;
@@ -19,19 +21,33 @@ export function AddToPlaylistModal({ isOpen, onClose, song }: AddToPlaylistModal
   const { data: playlists } = usePlaylists();
   const createPlaylistMutation = useCreatePlaylist();
   const addSongMutation = useAddSongToPlaylist();
+  const ensureSongMutation = useEnsureSongExists();
   const [showCreateNew, setShowCreateNew] = useState(false);
   const [newPlaylistName, setNewPlaylistName] = useState('');
   const [addedToPlaylist, setAddedToPlaylist] = useState<string | null>(null);
+  const [isAdding, setIsAdding] = useState(false);
 
   const handleAddToPlaylist = async (playlistId: string) => {
     if (!song) return;
     
-    await addSongMutation.mutateAsync({ playlistId, songId: song.id });
-    setAddedToPlaylist(playlistId);
-    setTimeout(() => {
-      onClose();
-      setAddedToPlaylist(null);
-    }, 500);
+    setIsAdding(true);
+    try {
+      // First ensure the song exists in the database
+      const dbSongId = await ensureSongMutation.mutateAsync(song);
+      
+      // Then add it to the playlist
+      await addSongMutation.mutateAsync({ playlistId, songId: dbSongId });
+      setAddedToPlaylist(playlistId);
+      setTimeout(() => {
+        onClose();
+        setAddedToPlaylist(null);
+      }, 500);
+    } catch (error) {
+      console.error('Failed to add song to playlist:', error);
+      toast.error('Failed to add song to playlist');
+    } finally {
+      setIsAdding(false);
+    }
   };
 
   const handleCreatePlaylist = async () => {
@@ -118,7 +134,7 @@ export function AddToPlaylistModal({ isOpen, onClose, song }: AddToPlaylistModal
               <button
                 key={playlist.id}
                 onClick={() => handleAddToPlaylist(playlist.id)}
-                disabled={addSongMutation.isPending}
+                disabled={isAdding || addSongMutation.isPending}
                 className={cn(
                   "flex items-center gap-3 w-full p-3 rounded-lg hover:bg-secondary/50 transition-colors",
                   addedToPlaylist === playlist.id && "bg-primary/20"
@@ -137,6 +153,9 @@ export function AddToPlaylistModal({ isOpen, onClose, song }: AddToPlaylistModal
                 </div>
                 {addedToPlaylist === playlist.id && (
                   <Check className="w-5 h-5 text-primary" />
+                )}
+                {isAdding && addedToPlaylist !== playlist.id && (
+                  <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
                 )}
               </button>
             ))}

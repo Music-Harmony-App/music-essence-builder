@@ -58,6 +58,55 @@
     --sidebar-ring: 354 80% 64%;
   }
 
+  /* Accent Color Themes */
+  [data-accent="red"] {
+    --primary: 354 80% 64%;
+    --ring: 354 80% 64%;
+    --accent: 354 80% 64%;
+    --sidebar-primary: 354 80% 64%;
+    --sidebar-ring: 354 80% 64%;
+  }
+
+  [data-accent="blue"] {
+    --primary: 217 91% 60%;
+    --ring: 217 91% 60%;
+    --accent: 217 91% 60%;
+    --sidebar-primary: 217 91% 60%;
+    --sidebar-ring: 217 91% 60%;
+  }
+
+  [data-accent="purple"] {
+    --primary: 270 70% 60%;
+    --ring: 270 70% 60%;
+    --accent: 270 70% 60%;
+    --sidebar-primary: 270 70% 60%;
+    --sidebar-ring: 270 70% 60%;
+  }
+
+  [data-accent="green"] {
+    --primary: 142 71% 45%;
+    --ring: 142 71% 45%;
+    --accent: 142 71% 45%;
+    --sidebar-primary: 142 71% 45%;
+    --sidebar-ring: 142 71% 45%;
+  }
+
+  [data-accent="orange"] {
+    --primary: 25 95% 53%;
+    --ring: 25 95% 53%;
+    --accent: 25 95% 53%;
+    --sidebar-primary: 25 95% 53%;
+    --sidebar-ring: 25 95% 53%;
+  }
+
+  [data-accent="pink"] {
+    --primary: 340 82% 60%;
+    --ring: 340 82% 60%;
+    --accent: 340 82% 60%;
+    --sidebar-primary: 340 82% 60%;
+    --sidebar-ring: 340 82% 60%;
+  }
+
   .dark {
     /* Metrolist Dark Theme */
     --background: 0 0% 6%;

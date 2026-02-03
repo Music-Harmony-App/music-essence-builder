@@ -1,11 +1,14 @@
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 
 type Theme = 'light' | 'dark' | 'system';
+type AccentColor = 'red' | 'blue' | 'purple' | 'green' | 'orange' | 'pink';
 
 interface ThemeContextType {
   theme: Theme;
   setTheme: (theme: Theme) => void;
   resolvedTheme: 'light' | 'dark';
+  accentColor: AccentColor;
+  setAccentColor: (color: AccentColor) => void;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
@@ -16,6 +19,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       return (localStorage.getItem('metrolist-theme') as Theme) || 'system';
     }
     return 'system';
+  });
+
+  const [accentColor, setAccentColorState] = useState<AccentColor>(() => {
+    if (typeof window !== 'undefined') {
+      return (localStorage.getItem('vibestream-accent') as AccentColor) || 'red';
+    }
+    return 'red';
   });
 
   const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>('dark');
@@ -51,13 +61,23 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     return () => mediaQuery.removeEventListener('change', handleChange);
   }, [theme]);
 
+  // Apply accent color on mount and when it changes
+  useEffect(() => {
+    document.documentElement.setAttribute('data-accent', accentColor);
+  }, [accentColor]);
+
   const setTheme = (newTheme: Theme) => {
     setThemeState(newTheme);
     localStorage.setItem('metrolist-theme', newTheme);
   };
 
+  const setAccentColor = (color: AccentColor) => {
+    setAccentColorState(color);
+    localStorage.setItem('vibestream-accent', color);
+  };
+
   return (
-    <ThemeContext.Provider value={{ theme, setTheme, resolvedTheme }}>
+    <ThemeContext.Provider value={{ theme, setTheme, resolvedTheme, accentColor, setAccentColor }}>
       {children}
     </ThemeContext.Provider>
   );
