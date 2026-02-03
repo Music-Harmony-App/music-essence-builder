@@ -27,6 +27,8 @@ import ArtistPage from "./pages/ArtistPage";
 import LikedSongs from "./pages/LikedSongs";
 import ListeningHistory from "./pages/ListeningHistory";
 import AlbumPage from "./pages/AlbumPage";
+import Terms from "./pages/Terms";
+import Privacy from "./pages/Privacy";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -58,6 +60,8 @@ const App = () => (
                       <Route path="/profile" element={<Profile />} />
                       <Route path="/artist/:id" element={<ArtistPage />} />
                       <Route path="/album/:id" element={<AlbumPage />} />
+                      <Route path="/terms" element={<Terms />} />
+                      <Route path="/privacy" element={<Privacy />} />
                       <Route path="*" element={<NotFound />} />
                     </Routes>
                     <MiniPlayer />

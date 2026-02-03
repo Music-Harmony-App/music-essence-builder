@@ -12,7 +12,6 @@ import {
   Disc,
   User,
   Ban,
-  X,
 } from 'lucide-react';
 import {
   Sheet,
@@ -24,6 +23,7 @@ import { Song } from '@/types/music';
 import { usePlayer } from '@/context/PlayerContext';
 import { useAuth } from '@/context/AuthContext';
 import { useLikedSongs, useLikeSong, useUnlikeSong } from '@/hooks/useLikedSongs';
+import { useEnsureSongExists } from '@/hooks/useEnsureSongExists';
 import { AddToPlaylistModal } from '@/components/AddToPlaylistModal';
 import { SleepTimerModal } from '@/components/SleepTimerModal';
 import { cn } from '@/lib/utils';
@@ -70,27 +70,50 @@ export function SongOptionsSheet({ song, isOpen, onClose }: SongOptionsSheetProp
   const { data: likedSongs } = useLikedSongs();
   const likeSongMutation = useLikeSong();
   const unlikeSongMutation = useUnlikeSong();
+  const ensureSongMutation = useEnsureSongExists();
   
   const [showPlaylistModal, setShowPlaylistModal] = useState(false);
   const [showSleepTimer, setShowSleepTimer] = useState(false);
+  const [isLiking, setIsLiking] = useState(false);
 
   if (!song) return null;
 
-  const isLiked = likedSongs?.some(ls => ls.song_id === song.id);
+  // Check if liked by comparing against YouTube ID or song ID
+  const songYoutubeId = song.youtubeId || (song.id.startsWith('yt-') ? song.id.replace('yt-', '') : null);
+  const isLiked = likedSongs?.some(ls => {
+    // First check by song_id directly
+    if (ls.song_id === song.id) return true;
+    // Then check if we have a YouTube ID match
+    if (songYoutubeId && ls.songs) {
+      return (ls.songs as any).youtube_id === songYoutubeId;
+    }
+    return false;
+  });
   const albumArt = song.albumArt || PLACEHOLDER_IMAGE;
 
-  const handleLike = () => {
+  const handleLike = async () => {
     if (!user) {
       toast.error('Sign in to like songs');
       return;
     }
     
-    if (isLiked) {
-      unlikeSongMutation.mutate(song.id);
-    } else {
-      likeSongMutation.mutate(song.id);
+    setIsLiking(true);
+    try {
+      // First ensure the song exists in the database
+      const dbSongId = await ensureSongMutation.mutateAsync(song);
+      
+      if (isLiked) {
+        unlikeSongMutation.mutate(dbSongId);
+      } else {
+        likeSongMutation.mutate(dbSongId);
+      }
+    } catch (error) {
+      console.error('Failed to like song:', error);
+      toast.error('Failed to like song');
+    } finally {
+      setIsLiking(false);
+      onClose();
     }
-    onClose();
   };
 
   const handlePlayNext = () => {
@@ -185,6 +208,7 @@ export function SongOptionsSheet({ song, isOpen, onClose }: SongOptionsSheetProp
                 variant="ghost"
                 size="icon"
                 onClick={handleLike}
+                disabled={isLiking}
                 className={cn(
                   "rounded-full",
                   isLiked && "text-primary"

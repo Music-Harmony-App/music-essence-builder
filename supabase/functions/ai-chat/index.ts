@@ -2,7 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
 };
 
 interface Message {
@@ -26,11 +26,10 @@ serve(async (req) => {
   }
 
   try {
-    const claudeApiKey = Deno.env.get('CLAUDE_API_KEY');
-    const geminiApiKey = Deno.env.get('GEMINI_API_KEY');
+    const apiKey = Deno.env.get('LOVABLE_API_KEY');
 
-    if (!claudeApiKey && !geminiApiKey) {
-      throw new Error('No AI API keys configured. Please add CLAUDE_API_KEY or GEMINI_API_KEY.');
+    if (!apiKey) {
+      throw new Error('LOVABLE_API_KEY is not configured');
     }
 
     const { messages, intent, context }: ChatRequest = await req.json();
@@ -38,21 +37,8 @@ serve(async (req) => {
     // Build system prompt based on intent
     const systemPrompt = buildSystemPrompt(intent, context);
 
-    // Route to appropriate AI based on intent
-    let response: string;
-
-    if (intent === 'generate_cover' && geminiApiKey) {
-      // Use Gemini for image generation prompts
-      response = await callGemini(geminiApiKey, messages, systemPrompt);
-    } else if (claudeApiKey) {
-      // Use Claude for conversational tasks
-      response = await callClaude(claudeApiKey, messages, systemPrompt);
-    } else if (geminiApiKey) {
-      // Fallback to Gemini
-      response = await callGemini(geminiApiKey, messages, systemPrompt);
-    } else {
-      throw new Error('No AI API available');
-    }
+    // Use Lovable AI Gateway
+    const response = await callLovableAI(apiKey, messages, systemPrompt);
 
     return new Response(
       JSON.stringify({ response, intent }),
@@ -86,7 +72,8 @@ Response guidelines:
 - Keep responses concise but helpful (under 200 words for most responses)
 - When recommending songs, include artist names
 - Be enthusiastic but not overwhelming
-- If asked to create a playlist, suggest 10-15 songs with brief reasoning`;
+- If asked to create a playlist, suggest 10-15 songs with brief reasoning
+- Use emojis sparingly to add personality`;
 
   switch (intent) {
     case 'recommend':
@@ -106,64 +93,33 @@ Keep the prompt under 100 words and make it suitable for generating album/playli
   }
 }
 
-async function callClaude(apiKey: string, messages: Message[], systemPrompt: string): Promise<string> {
-  const response = await fetch('https://api.anthropic.com/v1/messages', {
+async function callLovableAI(apiKey: string, messages: Message[], systemPrompt: string): Promise<string> {
+  const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'x-api-key': apiKey,
-      'anthropic-version': '2023-06-01',
+      'Authorization': `Bearer ${apiKey}`,
     },
     body: JSON.stringify({
-      model: 'claude-3-haiku-20240307',
-      max_tokens: 1024,
-      system: systemPrompt,
-      messages: messages.map(m => ({
-        role: m.role,
-        content: m.content,
-      })),
-    }),
-  });
-
-  if (!response.ok) {
-    const error = await response.text();
-    console.error('Claude API error:', error);
-    throw new Error('Failed to get response from Claude');
-  }
-
-  const data = await response.json();
-  return data.content[0]?.text || 'I apologize, but I couldn\'t generate a response.';
-}
-
-async function callGemini(apiKey: string, messages: Message[], systemPrompt: string): Promise<string> {
-  const lastMessage = messages[messages.length - 1];
-  
-  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      contents: [
-        {
-          parts: [
-            { text: `${systemPrompt}\n\nUser: ${lastMessage.content}` }
-          ]
-        }
+      model: 'google/gemini-3-flash-preview',
+      messages: [
+        { role: 'system', content: systemPrompt },
+        ...messages.map(m => ({
+          role: m.role,
+          content: m.content,
+        })),
       ],
-      generationConfig: {
-        temperature: 0.7,
-        maxOutputTokens: 1024,
-      }
+      max_tokens: 1024,
+      temperature: 0.7,
     }),
   });
 
   if (!response.ok) {
-    const error = await response.text();
-    console.error('Gemini API error:', error);
-    throw new Error('Failed to get response from Gemini');
+    const errorText = await response.text();
+    console.error('Lovable AI error:', errorText);
+    throw new Error('Failed to get response from AI');
   }
 
   const data = await response.json();
-  return data.candidates?.[0]?.content?.parts?.[0]?.text || 'I apologize, but I couldn\'t generate a response.';
+  return data.choices?.[0]?.message?.content || 'I apologize, but I couldn\'t generate a response.';
 }

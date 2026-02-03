@@ -2,8 +2,8 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   ArrowLeft, Sun, Moon, Monitor, ChevronRight, LogOut, User, Bell, 
-  Music, Info, Shield, Database, Volume2, Wifi, WifiOff, Eye, EyeOff,
-  Trash2, Download, Loader2, Sparkles
+  Music, Info, Shield, Database, Volume2, Wifi, Eye, EyeOff,
+  Trash2, Loader2, Sparkles, FileText, Clock, Palette
 } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
 import { useAuth } from '@/context/AuthContext';
@@ -13,14 +13,16 @@ import { Switch } from '@/components/ui/switch';
 import { Slider } from '@/components/ui/slider';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
 
 export default function Settings() {
   const navigate = useNavigate();
-  const { theme, setTheme } = useTheme();
+  const { theme, setTheme, accentColor, setAccentColor } = useTheme();
   const { user, signOut } = useAuth();
-  const { settings, updateSetting, clearCache, getCacheSize } = useSettings();
+  const { settings, updateSetting, clearCache, getCacheSize, resetSettings } = useSettings();
   const [cacheSize, setCacheSize] = useState(0);
   const [isClearing, setIsClearing] = useState(false);
+  const [isClearingHistory, setIsClearingHistory] = useState(false);
 
   useEffect(() => {
     getCacheSize().then(setCacheSize);
@@ -38,6 +40,15 @@ export default function Settings() {
     { id: 'high', label: 'High', description: 'Best audio quality' },
   ];
 
+  const accentColors = [
+    { id: 'red' as const, label: 'Red', color: 'hsl(354, 80%, 64%)' },
+    { id: 'blue' as const, label: 'Blue', color: 'hsl(217, 91%, 60%)' },
+    { id: 'purple' as const, label: 'Purple', color: 'hsl(270, 70%, 60%)' },
+    { id: 'green' as const, label: 'Green', color: 'hsl(142, 71%, 45%)' },
+    { id: 'orange' as const, label: 'Orange', color: 'hsl(25, 95%, 53%)' },
+    { id: 'pink' as const, label: 'Pink', color: 'hsl(340, 82%, 60%)' },
+  ];
+
   const handleClearCache = async () => {
     setIsClearing(true);
     try {
@@ -51,9 +62,38 @@ export default function Settings() {
     }
   };
 
+  const handleClearHistory = async () => {
+    if (!user) {
+      toast.error('Please sign in first');
+      return;
+    }
+
+    setIsClearingHistory(true);
+    try {
+      const { error } = await supabase
+        .from('listening_history')
+        .delete()
+        .eq('user_id', user.id);
+
+      if (error) throw error;
+      toast.success('Listening history cleared');
+    } catch (error) {
+      console.error('Failed to clear history:', error);
+      toast.error('Failed to clear listening history');
+    } finally {
+      setIsClearingHistory(false);
+    }
+  };
+
   const handleSignOut = async () => {
     await signOut();
     navigate('/');
+  };
+
+  const handleResetSettings = () => {
+    resetSettings();
+    setAccentColor('red');
+    toast.success('Settings reset to defaults');
   };
 
   return (
@@ -100,6 +140,33 @@ export default function Settings() {
                     </button>
                   );
                 })}
+              </div>
+            </div>
+
+            {/* Accent Color */}
+            <div className="p-4 border-t border-border">
+              <div className="flex items-center gap-3 mb-3">
+                <Palette className="w-5 h-5 text-primary" />
+                <span className="text-sm font-medium">Accent Color</span>
+              </div>
+              <div className="flex gap-2 flex-wrap">
+                {accentColors.map((color) => (
+                  <button
+                    key={color.id}
+                    onClick={() => {
+                      setAccentColor(color.id);
+                      toast.success(`Accent color changed to ${color.label}`);
+                    }}
+                    className={cn(
+                      "w-10 h-10 rounded-full border-2 transition-all",
+                      accentColor === color.id 
+                        ? "border-foreground scale-110" 
+                        : "border-transparent hover:border-foreground/50"
+                    )}
+                    style={{ backgroundColor: color.color }}
+                    title={color.label}
+                  />
+                ))}
               </div>
             </div>
           </div>
@@ -262,6 +329,35 @@ export default function Settings() {
                 onCheckedChange={(checked) => updateSetting('privateListeningMode', checked)}
               />
             </div>
+
+            {/* Clear Listening History */}
+            <div className="p-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <Clock className="w-5 h-5 text-primary" />
+                  <div>
+                    <span className="text-sm font-medium">Listening History</span>
+                    <p className="text-xs text-muted-foreground">Clear all listening history</p>
+                  </div>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleClearHistory}
+                  disabled={isClearingHistory || !user}
+                  className="rounded-full text-xs"
+                >
+                  {isClearingHistory ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <>
+                      <Trash2 className="w-3 h-3 mr-1" />
+                      Clear
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -337,7 +433,22 @@ export default function Settings() {
                 <p className="text-xs text-muted-foreground">Version 2.0.0</p>
               </div>
             </div>
-            <button className="w-full flex items-center gap-4 p-4 hover:bg-secondary/80 transition-colors">
+            <button 
+              onClick={() => navigate('/terms')}
+              className="w-full flex items-center gap-4 p-4 hover:bg-secondary/80 transition-colors"
+            >
+              <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                <FileText className="w-5 h-5 text-primary" />
+              </div>
+              <div className="flex-1 text-left">
+                <p className="text-sm font-medium">Terms of Service</p>
+              </div>
+              <ChevronRight className="w-5 h-5 text-muted-foreground" />
+            </button>
+            <button 
+              onClick={() => navigate('/privacy')}
+              className="w-full flex items-center gap-4 p-4 hover:bg-secondary/80 transition-colors"
+            >
               <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
                 <Shield className="w-5 h-5 text-primary" />
               </div>
@@ -345,6 +456,18 @@ export default function Settings() {
                 <p className="text-sm font-medium">Privacy Policy</p>
               </div>
               <ChevronRight className="w-5 h-5 text-muted-foreground" />
+            </button>
+            <button 
+              onClick={handleResetSettings}
+              className="w-full flex items-center gap-4 p-4 hover:bg-secondary/80 transition-colors"
+            >
+              <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                <Info className="w-5 h-5 text-primary" />
+              </div>
+              <div className="flex-1 text-left">
+                <p className="text-sm font-medium">Reset to Defaults</p>
+                <p className="text-xs text-muted-foreground">Restore default settings</p>
+              </div>
             </button>
           </div>
         </section>

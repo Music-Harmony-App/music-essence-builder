@@ -20,11 +20,13 @@ import {
 import { usePlayer } from '@/context/PlayerContext';
 import { useAuth } from '@/context/AuthContext';
 import { useLikedSongs, useLikeSong, useUnlikeSong } from '@/hooks/useLikedSongs';
+import { useEnsureSongExists } from '@/hooks/useEnsureSongExists';
 import { cn } from '@/lib/utils';
 import { Slider } from '@/components/ui/slider';
 import { LyricsDisplay } from '@/components/LyricsDisplay';
 import { SleepTimerModal } from '@/components/SleepTimerModal';
 import { SongOptionsSheet } from '@/components/SongOptionsSheet';
+import { toast } from 'sonner';
 
 const PLACEHOLDER_IMAGE = 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=400&h=400&fit=crop';
 
@@ -59,13 +61,23 @@ export function FullPlayer() {
   const { data: likedSongs } = useLikedSongs();
   const likeSongMutation = useLikeSong();
   const unlikeSongMutation = useUnlikeSong();
+  const ensureSongMutation = useEnsureSongExists();
 
   const [showLyrics, setShowLyrics] = useState(false);
   const [showSleepTimer, setShowSleepTimer] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
   const [sleepTimeRemaining, setSleepTimeRemaining] = useState<string | null>(null);
+  const [isLiking, setIsLiking] = useState(false);
 
-  const isLiked = currentSong && likedSongs?.some(ls => ls.song_id === currentSong.id);
+  // Check if liked by comparing against YouTube ID or song ID
+  const songYoutubeId = currentSong?.youtubeId || (currentSong?.id.startsWith('yt-') ? currentSong.id.replace('yt-', '') : null);
+  const isLiked = currentSong && likedSongs?.some(ls => {
+    if (ls.song_id === currentSong.id) return true;
+    if (songYoutubeId && ls.songs) {
+      return (ls.songs as any).youtube_id === songYoutubeId;
+    }
+    return false;
+  });
 
   // Update sleep timer display
   useEffect(() => {
@@ -90,12 +102,26 @@ export function FullPlayer() {
     return () => clearInterval(interval);
   }, [sleepTimerEnd]);
 
-  const handleLike = () => {
-    if (!user || !currentSong) return;
-    if (isLiked) {
-      unlikeSongMutation.mutate(currentSong.id);
-    } else {
-      likeSongMutation.mutate(currentSong.id);
+  const handleLike = async () => {
+    if (!user || !currentSong) {
+      toast.error('Please sign in to like songs');
+      return;
+    }
+    
+    setIsLiking(true);
+    try {
+      const dbSongId = await ensureSongMutation.mutateAsync(currentSong);
+      
+      if (isLiked) {
+        unlikeSongMutation.mutate(dbSongId);
+      } else {
+        likeSongMutation.mutate(dbSongId);
+      }
+    } catch (error) {
+      console.error('Failed to like song:', error);
+      toast.error('Failed to like song');
+    } finally {
+      setIsLiking(false);
     }
   };
 
@@ -204,9 +230,14 @@ export function FullPlayer() {
             </div>
             <button 
               onClick={handleLike}
+              disabled={isLiking}
               className={cn("icon-button", isLiked && "text-primary")}
             >
-              <Heart className={cn("w-6 h-6", isLiked && "fill-current")} />
+              {isLiking ? (
+                <Loader2 className="w-6 h-6 animate-spin" />
+              ) : (
+                <Heart className={cn("w-6 h-6", isLiked && "fill-current")} />
+              )}
             </button>
           </div>
         </div>
