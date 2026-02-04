@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { Play, Heart, MoreVertical, Pause } from 'lucide-react';
+import { Play, Heart, MoreVertical, Pause, Loader2 } from 'lucide-react';
 import { Song } from '@/types/music';
 import { usePlayer } from '@/context/PlayerContext';
 import { useAuth } from '@/context/AuthContext';
 import { useLikedSongs, useLikeSong, useUnlikeSong } from '@/hooks/useLikedSongs';
+import { useEnsureSongExists } from '@/hooks/useEnsureSongExists';
 import { SongOptionsSheet } from '@/components/SongOptionsSheet';
 import { cn } from '@/lib/utils';
+import { toast } from 'sonner';
 
 const PLACEHOLDER_IMAGE = 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=300&h=300&fit=crop';
 
@@ -22,20 +24,44 @@ export function SongCard({ song, showPlayCount, variant = 'grid', showIndex }: S
   const { data: likedSongs } = useLikedSongs();
   const likeSongMutation = useLikeSong();
   const unlikeSongMutation = useUnlikeSong();
+  const ensureSongMutation = useEnsureSongExists();
   const [showOptionsSheet, setShowOptionsSheet] = useState(false);
+  const [isLiking, setIsLiking] = useState(false);
   
   const isCurrentSong = currentSong?.id === song.id;
-  const isLiked = likedSongs?.some(ls => ls.song_id === song.id);
+  // Check if liked by comparing song_id or YouTube ID
+  const songYoutubeId = song.youtubeId || (song.id.startsWith('yt-') ? song.id.replace('yt-', '') : null);
+  const isLiked = likedSongs?.some(ls => {
+    if (ls.song_id === song.id) return true;
+    if (songYoutubeId && ls.songs) {
+      return (ls.songs as any).youtube_id === songYoutubeId;
+    }
+    return false;
+  });
   const albumArt = song.albumArt || PLACEHOLDER_IMAGE;
 
-  const handleLike = (e: React.MouseEvent) => {
+  const handleLike = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!user) return;
+    if (!user) {
+      toast.error('Sign in to like songs');
+      return;
+    }
     
-    if (isLiked) {
-      unlikeSongMutation.mutate(song.id);
-    } else {
-      likeSongMutation.mutate(song.id);
+    setIsLiking(true);
+    try {
+      // First ensure the song exists in the database
+      const dbSongId = await ensureSongMutation.mutateAsync(song);
+      
+      if (isLiked) {
+        unlikeSongMutation.mutate(dbSongId);
+      } else {
+        likeSongMutation.mutate(dbSongId);
+      }
+    } catch (error) {
+      console.error('Failed to like song:', error);
+      toast.error('Failed to like song');
+    } finally {
+      setIsLiking(false);
     }
   };
 
@@ -157,16 +183,22 @@ export function SongCard({ song, showPlayCount, variant = 'grid', showIndex }: S
           {user && (
             <button
               onClick={handleLike}
+              disabled={isLiking}
               className={cn(
                 "absolute top-2 right-2 p-2 rounded-full",
                 "bg-background/70 backdrop-blur-sm",
-                "opacity-0 group-hover:opacity-100 transition-opacity"
+                "opacity-0 group-hover:opacity-100 transition-opacity",
+                isLiking && "opacity-100"
               )}
             >
-              <Heart className={cn(
-                "w-4 h-4",
-                isLiked ? "fill-primary text-primary" : "text-foreground"
-              )} />
+              {isLiking ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Heart className={cn(
+                  "w-4 h-4",
+                  isLiked ? "fill-primary text-primary" : "text-foreground"
+                )} />
+              )}
             </button>
           )}
 
