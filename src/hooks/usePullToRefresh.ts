@@ -18,9 +18,17 @@ export function usePullToRefresh({
   const startY = useRef(0);
   const currentY = useRef(0);
   const containerRef = useRef<HTMLDivElement>(null);
+   const wasAtTopOnStart = useRef(false);
 
   const handleTouchStart = useCallback((e: TouchEvent) => {
-    if (containerRef.current && containerRef.current.scrollTop === 0) {
+     const container = containerRef.current;
+     if (!container) return;
+     
+     // Only allow pull-to-refresh if truly at the top (with small tolerance)
+     const isAtTop = container.scrollTop <= 2;
+     wasAtTopOnStart.current = isAtTop;
+     
+     if (isAtTop) {
       startY.current = e.touches[0].clientY;
       setIsPulling(true);
     }
@@ -29,19 +37,30 @@ export function usePullToRefresh({
   const handleTouchMove = useCallback((e: TouchEvent) => {
     if (!isPulling || isRefreshing) return;
     
+     const container = containerRef.current;
+     if (!container) return;
+     
     currentY.current = e.touches[0].clientY;
     const diff = currentY.current - startY.current;
     
-    if (diff > 0 && containerRef.current?.scrollTop === 0) {
+     // Key fix: Only intercept if:
+     // 1. User is pulling down (diff > 0)
+     // 2. Was at top when touch started
+     // 3. Container is still at top
+     if (diff > 0 && wasAtTopOnStart.current && container.scrollTop <= 2) {
       // Apply resistance to the pull
       const resistance = 0.5;
       const distance = Math.min(diff * resistance, maxPull);
       setPullDistance(distance);
       
-      // Prevent default scrolling when pulling
-      if (distance > 0) {
+       // Only prevent default after a meaningful pull threshold
+       if (distance > 10) {
         e.preventDefault();
       }
+     } else {
+       // User is scrolling normally or trying to scroll up, cancel pull gesture
+       setIsPulling(false);
+       setPullDistance(0);
     }
   }, [isPulling, isRefreshing, maxPull]);
 
@@ -63,6 +82,7 @@ export function usePullToRefresh({
     }
     
     setIsPulling(false);
+     wasAtTopOnStart.current = false;
   }, [isPulling, pullDistance, threshold, isRefreshing, onRefresh]);
 
   useEffect(() => {
