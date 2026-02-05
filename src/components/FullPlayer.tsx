@@ -16,6 +16,7 @@ import {
   Moon,
   Mic2,
   MoreVertical,
+   ListMusic,
 } from 'lucide-react';
 import { usePlayer } from '@/context/PlayerContext';
 import { useAuth } from '@/context/AuthContext';
@@ -26,6 +27,7 @@ import { Slider } from '@/components/ui/slider';
 import { LyricsDisplay } from '@/components/LyricsDisplay';
 import { SleepTimerModal } from '@/components/SleepTimerModal';
 import { SongOptionsSheet } from '@/components/SongOptionsSheet';
+ import { QueuePanel } from '@/components/QueuePanel';
 import { toast } from 'sonner';
 
 const PLACEHOLDER_IMAGE = 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=400&h=400&fit=crop';
@@ -66,6 +68,7 @@ export function FullPlayer() {
   const [showLyrics, setShowLyrics] = useState(false);
   const [showSleepTimer, setShowSleepTimer] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
+   const [showQueue, setShowQueue] = useState(false);
   const [sleepTimeRemaining, setSleepTimeRemaining] = useState<string | null>(null);
   const [isLiking, setIsLiking] = useState(false);
 
@@ -314,6 +317,13 @@ export function FullPlayer() {
 
         {/* Bottom Row - Volume and Actions */}
         <div className="flex items-center gap-3 px-6 pb-8">
+           <button 
+             onClick={() => setShowQueue(true)}
+             className="icon-button p-2"
+             title="View queue"
+           >
+             <ListMusic className="w-5 h-5" />
+           </button>
           <button 
             onClick={() => setShowSleepTimer(true)}
             className={cn(
@@ -362,6 +372,12 @@ export function FullPlayer() {
         isOpen={showOptions}
         onClose={() => setShowOptions(false)}
       />
+ 
+       {/* Queue Panel */}
+       <QueuePanel
+         isOpen={showQueue}
+         onClose={() => setShowQueue(false)}
+       />
     </>
   );
 }

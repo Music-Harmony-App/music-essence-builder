@@ -1,11 +1,15 @@
 import { Play, Pause, Loader2, AlertCircle, Video } from 'lucide-react';
+ import { ListMusic } from 'lucide-react';
+ import { useState } from 'react';
 import { usePlayer } from '@/context/PlayerContext';
 import { cn } from '@/lib/utils';
+ import { QueuePanel } from '@/components/QueuePanel';
 
 const PLACEHOLDER_IMAGE = 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=100&h=100&fit=crop';
 
 export function MiniPlayer() {
-  const { currentSong, isPlaying, isLoading, playerError, togglePlay, expandPlayer, progress, toggleVideoMode } = usePlayer();
+   const { currentSong, isPlaying, isLoading, playerError, togglePlay, expandPlayer, progress, toggleVideoMode, queue } = usePlayer();
+   const [showQueue, setShowQueue] = useState(false);
 
   if (!currentSong) return null;
 
@@ -76,6 +80,23 @@ export function MiniPlayer() {
             </p>
           </div>
 
+           {/* Queue button */}
+           <button
+             onClick={(e) => {
+               e.stopPropagation();
+               setShowQueue(true);
+             }}
+             className="icon-button w-10 h-10 flex items-center justify-center relative"
+             title="View queue"
+           >
+             <ListMusic className="w-5 h-5" />
+             {queue.length > 1 && (
+               <span className="absolute -top-1 -right-1 w-4 h-4 bg-primary text-primary-foreground text-[10px] rounded-full flex items-center justify-center">
+                 {queue.length}
+               </span>
+             )}
+           </button>
+ 
           {/* Video button */}
           <button
             onClick={(e) => {
@@ -107,6 +128,8 @@ export function MiniPlayer() {
           </button>
         </div>
       </div>
+       
+       <QueuePanel isOpen={showQueue} onClose={() => setShowQueue(false)} />
     </div>
   );
 }

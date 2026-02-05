@@ -47,6 +47,8 @@ interface PlayerContextType {
   removeFromQueue: (songId: string) => void;
   clearQueue: () => void;
   setQueue: (songs: Song[]) => void;
+   moveInQueue: (fromIndex: number, toIndex: number) => void;
+   playFromQueue: (index: number) => void;
   toggleVideoMode: () => void;
   clearError: () => void;
   setSleepTimer: (minutes: number | null) => void;
@@ -451,6 +453,24 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const setQueue = (songs: Song[]) => {
     setQueueState(songs);
   };
+ 
+   const moveInQueue = useCallback((fromIndex: number, toIndex: number) => {
+     setQueueState(prev => {
+       const newQueue = [...prev];
+       const [removed] = newQueue.splice(fromIndex, 1);
+       newQueue.splice(toIndex, 0, removed);
+       return newQueue;
+     });
+   }, []);
+ 
+   const playFromQueue = useCallback((index: number) => {
+     if (index >= 0 && index < queue.length) {
+       setCurrentSong(queue[index]);
+       setProgressState(0);
+       setCurrentTime(0);
+       setPlayerError(null);
+     }
+   }, [queue]);
 
   const toggleVideoMode = () => {
     setIsVideoMode(prev => !prev);
@@ -509,6 +529,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         removeFromQueue,
         clearQueue,
         setQueue,
+         moveInQueue,
+         playFromQueue,
         toggleVideoMode,
         clearError,
         setSleepTimer,
