@@ -46,17 +46,10 @@ export default function ListeningHistory() {
 
   return (
     <div className="min-h-screen pb-36">
-      <Header showLogo={false} />
+      <Header title="Listening History" showBack showSearch={false} />
       
       {/* Header section */}
       <div className="px-4 py-6">
-        <button 
-          onClick={() => navigate(-1)}
-          className="flex items-center gap-2 text-muted-foreground hover:text-foreground mb-4"
-        >
-          <ArrowLeft className="w-5 h-5" />
-          Back
-        </button>
 
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
