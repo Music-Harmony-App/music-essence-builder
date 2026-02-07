@@ -4,6 +4,7 @@ import { usePlayer } from '@/context/PlayerContext';
 import { useAuth } from '@/context/AuthContext';
 import { useLikedSongs, useLikeSong, useUnlikeSong } from '@/hooks/useLikedSongs';
 import { useEnsureSongExists } from '@/hooks/useEnsureSongExists';
+import { hapticPress, hapticSuccess } from '@/utils/haptics';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
@@ -51,6 +52,7 @@ export function MiniPlayer() {
     }
     
     try {
+      hapticSuccess();
       const dbSongId = await ensureSongMutation.mutateAsync(currentSong);
       if (isLiked) {
         unlikeSongMutation.mutate(dbSongId);
@@ -91,8 +93,10 @@ export function MiniPlayer() {
     
     const threshold = 80;
     if (swipeOffset > threshold) {
+      hapticPress();
       prevSong();
     } else if (swipeOffset < -threshold) {
+      hapticPress();
       nextSong();
     }
     
@@ -106,16 +110,8 @@ export function MiniPlayer() {
 
   return (
     <div className="fixed bottom-16 left-0 right-0 z-30 px-3 pb-2 safe-area-bottom">
-      {/* Progress bar on top */}
-      <div className="absolute top-0 left-3 right-3 h-0.5 bg-border rounded-full overflow-hidden">
-        <div 
-          className="h-full bg-primary transition-all duration-300"
-          style={{ width: `${progress}%` }}
-        />
-      </div>
-      
       <div 
-        className="mini-player-container cursor-pointer overflow-hidden"
+        className="bg-card rounded-2xl shadow-lg border border-border overflow-hidden"
         style={{
           transform: `translateX(${swipeOffset * 0.3}px)`,
           transition: isSwiping ? 'none' : 'transform 0.3s ease-out',
@@ -124,8 +120,16 @@ export function MiniPlayer() {
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
       >
+        {/* Progress bar on top */}
+        <div className="h-1 bg-muted">
+          <div 
+            className="h-full bg-primary transition-all duration-300"
+            style={{ width: `${progress}%` }}
+          />
+        </div>
+        
         <div 
-          className="flex items-center gap-3 p-2 pr-3"
+          className="flex items-center gap-3 p-2.5 pr-3"
           onClick={(e) => {
             if ((e.target as HTMLElement).closest('button')) return;
             expandPlayer();
@@ -133,7 +137,7 @@ export function MiniPlayer() {
         >
           {/* Album art */}
           <div 
-            className="relative w-12 h-12 flex-shrink-0 rounded overflow-hidden"
+            className="relative w-12 h-12 flex-shrink-0 rounded-lg overflow-hidden shadow-sm"
             onDoubleClick={handleDoubleTap}
           >
             <img
@@ -145,8 +149,8 @@ export function MiniPlayer() {
               }}
             />
             {isLiked && (
-              <div className="absolute bottom-0.5 right-0.5">
-                <Heart className="w-3 h-3 text-primary fill-primary" />
+              <div className="absolute bottom-0.5 right-0.5 bg-background/80 rounded-full p-0.5">
+                <Heart className="w-2.5 h-2.5 text-primary fill-primary" />
               </div>
             )}
           </div>
@@ -169,10 +173,11 @@ export function MiniPlayer() {
           <button
             onClick={(e) => {
               e.stopPropagation();
+              hapticPress();
               togglePlay();
             }}
             disabled={isLoading}
-            className="icon-button-filled w-10 h-10 disabled:opacity-50"
+            className="w-10 h-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-md disabled:opacity-50 active:scale-95 transition-transform"
           >
             {isLoading ? (
               <Loader2 className="w-5 h-5 animate-spin" />
@@ -187,9 +192,10 @@ export function MiniPlayer() {
           <button
             onClick={(e) => {
               e.stopPropagation();
+              hapticPress();
               nextSong();
             }}
-            className="icon-button w-10 h-10"
+            className="w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground active:scale-95 transition-all"
           >
             <SkipForward className="w-5 h-5" />
           </button>

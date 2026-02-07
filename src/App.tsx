@@ -14,6 +14,7 @@ import { FullPlayer } from "@/components/FullPlayer";
 import { VideoPlayerModal } from "@/components/VideoPlayerModal";
 import { AIChatModal, AIChatFAB } from "@/components/AIChatModal";
 import { OfflineIndicator } from "@/components/OfflineIndicator";
+import { ScrollToTop } from "@/components/ScrollToTop";
 import Home from "./pages/Home";
 import Explore from "./pages/Explore";
 import Library from "./pages/Library";
@@ -44,7 +45,8 @@ const App = () => (
                 <Toaster />
                 <Sonner />
                 <BrowserRouter>
-                  <div className="relative min-h-screen bg-background">
+                  <ScrollToTop />
+                  <div className="relative min-h-screen bg-background overflow-x-hidden">
                     <OfflineIndicator />
                     <Routes>
                       <Route path="/" element={<Home />} />
