@@ -1,7 +1,9 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { Search, Settings, Cast, ChevronLeft, LogIn, User } from 'lucide-react';
+import { Search, ChevronLeft, Music2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { hapticPress } from '@/utils/haptics';
 import { cn } from '@/lib/utils';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 interface HeaderProps {
   title?: string;
@@ -25,82 +27,77 @@ export function Header({
   const { user } = useAuth();
   const navigate = useNavigate();
 
-  // Time-based greeting
-  const getGreeting = () => {
-    const hour = new Date().getHours();
-    if (hour < 12) return 'Good morning';
-    if (hour < 18) return 'Good afternoon';
-    return 'Good evening';
+  const getUserInitial = () => {
+    if (!user) return 'G';
+    return user.email?.charAt(0).toUpperCase() || 'U';
   };
 
-  const getUserDisplayName = () => {
-    if (!user) return 'Guest';
-    return user.email?.split('@')[0] || 'User';
+  const getAppTitle = () => {
+    return 'VibeStream';
   };
 
   return (
     <header className={cn(
-      "sticky top-0 z-20 transition-all duration-300",
-      transparent ? "bg-transparent" : "bg-background/95 backdrop-blur-sm",
+      "sticky top-0 z-20 transition-all duration-300 safe-area-top",
+      transparent ? "bg-transparent" : "bg-background",
       className
     )}>
       <div className="flex items-center justify-between px-4 h-14">
-        {/* Left section */}
-        <div className="flex items-center gap-3 flex-1">
+        {/* Left section - Logo or Back */}
+        <div className="flex items-center gap-3 flex-1 min-w-0">
           {showBack ? (
             <button 
-              onClick={() => navigate(-1)}
-              className="icon-button -ml-2"
+              onClick={() => {
+                hapticPress();
+                navigate(-1);
+              }}
+              className="p-2 -ml-2 rounded-full hover:bg-muted active:bg-muted/80 transition-colors touch-manipulation"
             >
-              <ChevronLeft className="w-6 h-6" />
+              <ChevronLeft className="w-6 h-6 text-foreground" />
             </button>
-          ) : user ? (
-            <button 
-              onClick={() => navigate('/profile')}
-              className="w-9 h-9 rounded-full bg-primary flex items-center justify-center flex-shrink-0"
-            >
-              <User className="w-5 h-5 text-primary-foreground" strokeWidth={2} />
-            </button>
-          ) : null}
+          ) : (
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
+                <Music2 className="w-5 h-5 text-primary-foreground" />
+              </div>
+              <span className="text-lg font-bold text-foreground">{getAppTitle()}</span>
+            </div>
+          )}
           
-          {title ? (
-            <h1 className="text-lg font-semibold text-foreground truncate">
+          {title && (
+            <h1 className="text-lg font-bold text-foreground truncate">
               {title}
             </h1>
-          ) : !showBack && (
-            <div className="min-w-0">
-              <p className="text-xs text-muted-foreground">{getGreeting()}</p>
-              <h1 className="text-base font-semibold text-foreground truncate">
-                {getUserDisplayName()}
-              </h1>
-            </div>
           )}
         </div>
 
         {/* Right section */}
-        <div className="flex items-center gap-1">
-          {showCast && (
-            <button className="icon-button">
-              <Cast className="w-5 h-5 text-foreground" strokeWidth={2} />
-            </button>
-          )}
-          {showSearch && (
-            <Link to="/search" className="icon-button">
-              <Search className="w-5 h-5 text-foreground" strokeWidth={2} />
-            </Link>
-          )}
-          {showSettings && (
-            <Link to="/settings" className="icon-button">
-              <Settings className="w-5 h-5 text-foreground" strokeWidth={2} />
-            </Link>
-          )}
-          {!user && (
-            <button 
-              onClick={() => navigate('/auth')}
-              className="flex items-center gap-2 ml-1 px-4 py-2 bg-primary text-primary-foreground rounded-full text-sm font-medium"
+        <div className="flex items-center gap-2">
+          {showSearch && !showBack && (
+            <Link 
+              to="/search" 
+              onClick={() => hapticPress()}
+              className="p-2 rounded-full hover:bg-muted active:bg-muted/80 transition-colors touch-manipulation"
             >
-              <LogIn className="w-4 h-4" />
-              Sign In
+              <Search className="w-5 h-5 text-foreground" />
+            </Link>
+          )}
+          
+          {/* User Avatar */}
+          {!showBack && (
+            <button 
+              onClick={() => {
+                hapticPress();
+                navigate(user ? '/profile' : '/auth');
+              }}
+              className="touch-manipulation"
+            >
+              <Avatar className="w-8 h-8 ring-2 ring-border">
+                <AvatarImage src={undefined} />
+                <AvatarFallback className="bg-muted text-muted-foreground text-sm font-semibold">
+                  {getUserInitial()}
+                </AvatarFallback>
+              </Avatar>
             </button>
           )}
         </div>
