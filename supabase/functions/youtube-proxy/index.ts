@@ -57,6 +57,8 @@ serve(async (req) => {
         type: 'video',
         videoCategoryId: '10',
         maxResults,
+        regionCode: 'US',
+        relevanceLanguage: 'en',
         ...(query && { q: query }),
       });
       youtubeUrl = `${YOUTUBE_API_BASE}/search?${params}`;
