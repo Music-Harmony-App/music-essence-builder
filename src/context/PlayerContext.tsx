@@ -323,7 +323,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const handleYtError = useCallback((event: YT.OnErrorEvent) => {
-    if (activeEngine !== 'youtube') return;
+    if (activeEngineRef.current !== 'youtube') return;
     console.error('YouTube Player error:', event.data);
     setIsLoading(false);
     setIsPlaying(false);
@@ -335,7 +335,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       150: 'This video is restricted from embedded playback',
     };
     setPlayerError(errorMessages[event.data] || 'An error occurred during playback');
-  }, [activeEngine]);
+  }, []);
 
   const startYtTimeUpdates = useCallback(() => {
     if (timeUpdateIntervalRef.current) clearInterval(timeUpdateIntervalRef.current);
