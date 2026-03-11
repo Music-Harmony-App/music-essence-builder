@@ -31,7 +31,7 @@ export interface FormattedSong {
   durationSeconds: number;
   albumArt: string;
   audioUrl: string;
-  youtubeId: string;
+  youtubeId?: string;
   plays?: string;
 }
 
@@ -146,32 +146,42 @@ async function fetchYouTube(params: Record<string, string>): Promise<any> {
 }
 
 export async function searchTracks(query: string, limit = 20): Promise<FormattedSong[]> {
-  const data = await fetchYouTube({
-    endpoint: 'search',
-    q: query,
-    maxResults: limit.toString(),
-  });
+  try {
+    const data = await fetchYouTube({
+      endpoint: 'search',
+      q: query,
+      maxResults: limit.toString(),
+    });
 
-  // Get video IDs for detailed info
-  const videoIds = data.items?.map((item: any) => item.id.videoId).filter(Boolean).join(',');
-  if (!videoIds) return [];
+    const videoIds = data.items?.map((item: any) => item.id.videoId).filter(Boolean).join(',');
+    if (!videoIds) {
+      const { getFallbackSearch } = await import('./fallbackData');
+      return getFallbackSearch(query, limit);
+    }
 
-  // Fetch full video details
-  const details = await fetchYouTube({
-    endpoint: 'videos',
-    videoId: videoIds,
-  });
+    const details = await fetchYouTube({
+      endpoint: 'videos',
+      videoId: videoIds,
+    });
 
-  return details.items?.map(formatVideo) || [];
+    return details.items?.map(formatVideo) || [];
+  } catch {
+    const { getFallbackSearch } = await import('./fallbackData');
+    return getFallbackSearch(query, limit);
+  }
 }
 
 export async function getPopularTracks(limit = 20): Promise<FormattedSong[]> {
-  const data = await fetchYouTube({
-    endpoint: 'trending',
-    maxResults: limit.toString(),
-  });
-
-  return data.items?.map(formatVideo) || [];
+  try {
+    const data = await fetchYouTube({
+      endpoint: 'trending',
+      maxResults: limit.toString(),
+    });
+    return data.items?.map(formatVideo) || [];
+  } catch {
+    const { getFallbackPopular } = await import('./fallbackData');
+    return getFallbackPopular(limit);
+  }
 }
 
 export async function getTracksByTag(tag: string, limit = 20): Promise<FormattedSong[]> {

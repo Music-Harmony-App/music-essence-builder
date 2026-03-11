@@ -12,15 +12,7 @@ const PLACEHOLDER_IMAGE = 'https://images.unsplash.com/photo-1470225620780-dba8b
 
 export function MiniPlayer() {
   const { 
-    currentSong, 
-    isPlaying, 
-    isLoading, 
-    playerError, 
-    togglePlay, 
-    expandPlayer, 
-    progress,
-    nextSong,
-    prevSong,
+    currentSong, isPlaying, isLoading, playerError, togglePlay, expandPlayer, progress, nextSong, prevSong,
   } = usePlayer();
   
   const { user } = useAuth();
@@ -29,44 +21,28 @@ export function MiniPlayer() {
   const unlikeSongMutation = useUnlikeSong();
   const ensureSongMutation = useEnsureSongExists();
   
-  // Swipe gesture state
   const touchStartX = useRef<number>(0);
   const touchStartY = useRef<number>(0);
   const [swipeOffset, setSwipeOffset] = useState(0);
   const [isSwiping, setIsSwiping] = useState(false);
 
-  // Check if liked
   const songYoutubeId = currentSong?.youtubeId || (currentSong?.id.startsWith('yt-') ? currentSong.id.replace('yt-', '') : null);
   const isLiked = currentSong && likedSongs?.some(ls => {
     if (ls.song_id === currentSong.id) return true;
-    if (songYoutubeId && ls.songs) {
-      return (ls.songs as any).youtube_id === songYoutubeId;
-    }
+    if (songYoutubeId && ls.songs) return (ls.songs as any).youtube_id === songYoutubeId;
     return false;
   });
 
   const handleDoubleTap = useCallback(async () => {
-    if (!user || !currentSong) {
-      toast.error('Sign in to like songs');
-      return;
-    }
-    
+    if (!user || !currentSong) { toast.error('Sign in to like songs'); return; }
     try {
       hapticSuccess();
       const dbSongId = await ensureSongMutation.mutateAsync(currentSong);
-      if (isLiked) {
-        unlikeSongMutation.mutate(dbSongId);
-        toast.success('Removed from liked songs');
-      } else {
-        likeSongMutation.mutate(dbSongId);
-        toast.success('Added to liked songs');
-      }
-    } catch (error) {
-      toast.error('Failed to update');
-    }
+      if (isLiked) { unlikeSongMutation.mutate(dbSongId); toast.success('Removed from liked songs'); }
+      else { likeSongMutation.mutate(dbSongId); toast.success('Added to liked songs'); }
+    } catch { toast.error('Failed to update'); }
   }, [user, currentSong, isLiked, ensureSongMutation, likeSongMutation, unlikeSongMutation]);
 
-  // Touch handlers for swipe gestures
   const handleTouchStart = useCallback((e: React.TouchEvent) => {
     touchStartX.current = e.touches[0].clientX;
     touchStartY.current = e.touches[0].clientY;
@@ -77,29 +53,14 @@ export function MiniPlayer() {
     if (!isSwiping) return;
     const deltaX = e.touches[0].clientX - touchStartX.current;
     const deltaY = Math.abs(e.touches[0].clientY - touchStartY.current);
-    
-    // Only horizontal swipe
-    if (deltaY > 30) {
-      setIsSwiping(false);
-      setSwipeOffset(0);
-      return;
-    }
-    
+    if (deltaY > 30) { setIsSwiping(false); setSwipeOffset(0); return; }
     setSwipeOffset(deltaX);
   }, [isSwiping]);
 
   const handleTouchEnd = useCallback(() => {
     if (!isSwiping) return;
-    
-    const threshold = 80;
-    if (swipeOffset > threshold) {
-      hapticPress();
-      prevSong();
-    } else if (swipeOffset < -threshold) {
-      hapticPress();
-      nextSong();
-    }
-    
+    if (swipeOffset > 80) { hapticPress(); prevSong(); }
+    else if (swipeOffset < -80) { hapticPress(); nextSong(); }
     setSwipeOffset(0);
     setIsSwiping(false);
   }, [swipeOffset, isSwiping, nextSong, prevSong]);
@@ -109,95 +70,55 @@ export function MiniPlayer() {
   const albumArt = currentSong.albumArt || PLACEHOLDER_IMAGE;
 
   return (
-    <div className="fixed bottom-16 left-0 right-0 z-30 px-3 pb-2 safe-area-bottom">
+    <div className="fixed bottom-[70px] left-0 right-0 z-30 px-3 pb-1">
       <div 
-        className="bg-card rounded-2xl shadow-lg border border-border overflow-hidden"
+        className="bg-card rounded-2xl overflow-hidden border border-border/50"
         style={{
           transform: `translateX(${swipeOffset * 0.3}px)`,
           transition: isSwiping ? 'none' : 'transform 0.3s ease-out',
+          boxShadow: '0 -2px 16px hsla(0, 0%, 0%, 0.06), 0 2px 8px hsla(0, 0%, 0%, 0.04)',
         }}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
       >
-        {/* Progress bar on top */}
-        <div className="h-1 bg-muted">
-          <div 
-            className="h-full bg-primary transition-all duration-300"
-            style={{ width: `${progress}%` }}
-          />
+        {/* Progress bar */}
+        <div className="h-[2px] bg-border">
+          <div className="h-full bg-primary rounded-full transition-all duration-300" style={{ width: `${progress}%` }} />
         </div>
         
         <div 
-          className="flex items-center gap-3 p-2.5 pr-3"
-          onClick={(e) => {
-            if ((e.target as HTMLElement).closest('button')) return;
-            expandPlayer();
-          }}
+          className="flex items-center gap-3 px-3 py-2.5"
+          onClick={(e) => { if ((e.target as HTMLElement).closest('button')) return; expandPlayer(); }}
         >
-          {/* Album art */}
-          <div 
-            className="relative w-12 h-12 flex-shrink-0 rounded-lg overflow-hidden shadow-sm"
-            onDoubleClick={handleDoubleTap}
-          >
-            <img
-              src={albumArt}
-              alt={currentSong.title}
-              className="w-full h-full object-cover"
-              onError={(e) => {
-                (e.target as HTMLImageElement).src = PLACEHOLDER_IMAGE;
-              }}
-            />
-            {isLiked && (
-              <div className="absolute bottom-0.5 right-0.5 bg-background/80 rounded-full p-0.5">
-                <Heart className="w-2.5 h-2.5 text-primary fill-primary" />
-              </div>
-            )}
+          <div className="relative w-11 h-11 flex-shrink-0 rounded-xl overflow-hidden shadow-sm" onDoubleClick={handleDoubleTap}>
+            <img src={albumArt} alt={currentSong.title} className="w-full h-full object-cover"
+              onError={(e) => { (e.target as HTMLImageElement).src = PLACEHOLDER_IMAGE; }} />
           </div>
 
-          {/* Song info */}
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-foreground truncate">
-              {currentSong.title}
-            </p>
+            <p className="text-sm font-bold text-foreground truncate">{currentSong.title}</p>
             <p className="text-xs text-muted-foreground truncate">
-              {playerError ? (
-                <span className="text-destructive">Playback error</span>
-              ) : (
-                currentSong.artist
-              )}
+              {playerError ? <span className="text-destructive">Playback error</span> : currentSong.artist}
             </p>
           </div>
 
-          {/* Play/Pause button */}
+          {/* Like button */}
           <button
-            onClick={(e) => {
-              e.stopPropagation();
-              hapticPress();
-              togglePlay();
-            }}
-            disabled={isLoading}
-            className="w-10 h-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-md disabled:opacity-50 active:scale-95 transition-transform"
+            onClick={(e) => { e.stopPropagation(); handleDoubleTap(); }}
+            className={cn("p-1.5 rounded-full transition-colors", isLiked ? "text-primary" : "text-muted-foreground")}
           >
-            {isLoading ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
-            ) : isPlaying ? (
-              <Pause className="w-5 h-5" fill="currentColor" />
-            ) : (
-              <Play className="w-5 h-5 ml-0.5" fill="currentColor" />
-            )}
+            <Heart className={cn("w-4 h-4", isLiked && "fill-current")} />
           </button>
 
-          {/* Next button */}
+          {/* Play/Pause */}
           <button
-            onClick={(e) => {
-              e.stopPropagation();
-              hapticPress();
-              nextSong();
-            }}
-            className="w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground active:scale-95 transition-all"
+            onClick={(e) => { e.stopPropagation(); hapticPress(); togglePlay(); }}
+            disabled={isLoading}
+            className="w-10 h-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center disabled:opacity-50 active:scale-95 transition-all"
+            style={{ boxShadow: '0 4px 12px hsla(351, 100%, 59%, 0.3)' }}
           >
-            <SkipForward className="w-5 h-5" />
+            {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : isPlaying ? <Pause className="w-4 h-4" fill="currentColor" /> : <Play className="w-4 h-4 ml-0.5" fill="currentColor" />}
           </button>
         </div>
       </div>

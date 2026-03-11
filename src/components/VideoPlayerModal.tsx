@@ -1,55 +1,28 @@
-import { X, Minimize2, Volume2, VolumeX } from 'lucide-react';
+import { X, Minimize2, Volume2, VolumeX, Play, Pause, SkipBack, SkipForward, Music, ExternalLink } from 'lucide-react';
 import { usePlayer } from '@/context/PlayerContext';
 import { Slider } from '@/components/ui/slider';
 import { useEffect, useRef, useState } from 'react';
 
 export function VideoPlayerModal() {
   const {
-    currentSong,
-    isVideoMode,
-    isPlaying,
-    progress,
-    currentTime,
-    duration,
-    volume,
-    toggleVideoMode,
-    togglePlay,
-    seek,
-    setVolume,
+    currentSong, isVideoMode, isPlaying, progress, currentTime, duration,
+    volume, activeEngine, toggleVideoMode, togglePlay, seek, setVolume, nextSong, prevSong,
   } = usePlayer();
 
   const [isMuted, setIsMuted] = useState(false);
   const [showControls, setShowControls] = useState(true);
   const [previousVolume, setPreviousVolume] = useState(volume);
   const controlsTimeoutRef = useRef<number | null>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
 
-  // Auto-hide controls after 3 seconds of no interaction
   useEffect(() => {
     if (!isVideoMode) return;
-
-    const hideControls = () => {
-      if (isPlaying) {
-        setShowControls(false);
-      }
-    };
-
-    if (controlsTimeoutRef.current) {
-      clearTimeout(controlsTimeoutRef.current);
-    }
-
+    const hideControls = () => { if (isPlaying) setShowControls(false); };
+    if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current);
     controlsTimeoutRef.current = window.setTimeout(hideControls, 3000);
-
-    return () => {
-      if (controlsTimeoutRef.current) {
-        clearTimeout(controlsTimeoutRef.current);
-      }
-    };
+    return () => { if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current); };
   }, [isVideoMode, isPlaying, showControls]);
 
-  const handleInteraction = () => {
-    setShowControls(true);
-  };
+  const handleInteraction = () => setShowControls(true);
 
   const handleSeek = (value: number[]) => {
     const newTime = (value[0] / 100) * duration;
@@ -57,14 +30,8 @@ export function VideoPlayerModal() {
   };
 
   const toggleMute = () => {
-    if (isMuted) {
-      setVolume(previousVolume || 80);
-      setIsMuted(false);
-    } else {
-      setPreviousVolume(volume);
-      setVolume(0);
-      setIsMuted(true);
-    }
+    if (isMuted) { setVolume(previousVolume || 80); setIsMuted(false); }
+    else { setPreviousVolume(volume); setVolume(0); setIsMuted(true); }
   };
 
   const formatTime = (seconds: number) => {
@@ -73,124 +40,102 @@ export function VideoPlayerModal() {
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  // Move YouTube player into modal when video mode is active
-  useEffect(() => {
-    const playerContainer = document.getElementById('youtube-player-container');
-    const modalContainer = document.getElementById('video-modal-player-slot');
-    
-    if (isVideoMode && playerContainer && modalContainer) {
-      // Show and move player into modal
-      playerContainer.style.cssText = 'position: relative; width: 100%; height: 100%; overflow: hidden;';
-      modalContainer.appendChild(playerContainer);
-      
-      // Resize the iframe to fill the container
-      const iframe = playerContainer.querySelector('iframe');
-      if (iframe) {
-        iframe.style.cssText = 'width: 100%; height: 100%; position: absolute; top: 0; left: 0;';
-      }
-    } else if (!isVideoMode && playerContainer) {
-      // Hide and move player back to body
-      playerContainer.style.cssText = 'position: fixed; bottom: -9999px; left: -9999px; width: 1px; height: 1px; overflow: hidden;';
-      document.body.appendChild(playerContainer);
-      
-      // Reset iframe size
-      const iframe = playerContainer.querySelector('iframe');
-      if (iframe) {
-        iframe.style.cssText = 'width: 1px; height: 1px;';
-      }
-    }
-  }, [isVideoMode]);
+  const youtubeId = currentSong?.youtubeId || (currentSong?.id.startsWith('yt-') ? currentSong.id.replace('yt-', '') : null);
+  const isYouTubeTrack = activeEngine === 'youtube' && !!youtubeId;
 
   if (!isVideoMode || !currentSong) return null;
 
   return (
-    <div 
-      ref={containerRef}
+    <div
       className="fixed inset-0 z-[100] bg-black flex flex-col"
       onMouseMove={handleInteraction}
       onTouchStart={handleInteraction}
-      onClick={() => {
-        if (showControls) {
-          togglePlay();
-        }
-        handleInteraction();
-      }}
     >
-      {/* Video container */}
-      <div 
-        id="video-modal-player-slot" 
-        className="flex-1 relative bg-black"
-      />
+      {/* Video/Art container */}
+      <div className="flex-1 relative bg-black flex items-center justify-center">
+        {isYouTubeTrack ? (
+          <iframe
+            src={`https://www.youtube.com/embed/${youtubeId}?autoplay=1&controls=0&modestbranding=1&rel=0&showinfo=0&fs=0&playsinline=1&enablejsapi=1`}
+            className="w-full h-full absolute inset-0"
+            allow="autoplay; encrypted-media"
+            allowFullScreen
+            frameBorder="0"
+          />
+        ) : (
+          <div className="flex flex-col items-center gap-6">
+            <div className="w-64 h-64 rounded-3xl overflow-hidden shadow-2xl">
+              <img src={currentSong.albumArt} alt={currentSong.title} className="w-full h-full object-cover" />
+            </div>
+            {isPlaying && (
+              <div className="flex items-end gap-1 h-8">
+                {Array.from({ length: 12 }).map((_, i) => (
+                  <div key={i} className="w-1.5 bg-primary rounded-full animate-equalizer" style={{ animationDelay: `${i * 80}ms`, animationDuration: `${600 + Math.random() * 400}ms` }} />
+                ))}
+              </div>
+            )}
+            {!isPlaying && (
+              <div className="flex flex-col items-center gap-2 text-white/60">
+                <Music className="w-8 h-8" />
+                <p className="text-sm">Audio playback mode</p>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
 
       {/* Overlay controls */}
-      <div 
-        className={`absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/40 transition-opacity duration-300 ${
-          showControls ? 'opacity-100' : 'opacity-0 pointer-events-none'
-        }`}
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div className={`absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/40 transition-opacity duration-300 ${showControls ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
         {/* Top bar */}
-        <div className="absolute top-0 left-0 right-0 p-4 flex items-center justify-between">
-          <button 
-            onClick={toggleVideoMode}
-            className="p-2 rounded-full bg-black/40 hover:bg-black/60 transition-colors"
-          >
+        <div className="absolute top-0 left-0 right-0 p-4 flex items-center justify-between safe-area-top">
+          <button onClick={toggleVideoMode} className="p-2.5 rounded-full bg-black/40 hover:bg-black/60 transition-colors active:scale-95">
             <Minimize2 className="w-5 h-5 text-white" />
           </button>
-          
           <div className="text-center flex-1 mx-4">
             <p className="text-white text-sm font-medium truncate">{currentSong.title}</p>
             <p className="text-white/70 text-xs truncate">{currentSong.artist}</p>
           </div>
-          
-          <button 
-            onClick={toggleVideoMode}
-            className="p-2 rounded-full bg-black/40 hover:bg-black/60 transition-colors"
-          >
-            <X className="w-5 h-5 text-white" />
-          </button>
+          <div className="flex items-center gap-2">
+            {isYouTubeTrack && (
+              <a href={`https://www.youtube.com/watch?v=${youtubeId}`} target="_blank" rel="noopener noreferrer" className="p-2.5 rounded-full bg-black/40 hover:bg-black/60 transition-colors">
+                <ExternalLink className="w-5 h-5 text-white" />
+              </a>
+            )}
+            <button onClick={toggleVideoMode} className="p-2.5 rounded-full bg-black/40 hover:bg-black/60 transition-colors active:scale-95">
+              <X className="w-5 h-5 text-white" />
+            </button>
+          </div>
+        </div>
+
+        {/* Center play/pause */}
+        <div className="absolute inset-0 flex items-center justify-center">
+          <div className="flex items-center gap-8">
+            <button onClick={prevSong} className="p-3 rounded-full bg-black/30 hover:bg-black/50 transition-colors active:scale-95">
+              <SkipBack className="w-6 h-6 text-white" fill="currentColor" />
+            </button>
+            <button onClick={togglePlay} className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center hover:bg-white/30 transition-colors active:scale-95">
+              {isPlaying ? <Pause className="w-8 h-8 text-white" fill="currentColor" /> : <Play className="w-8 h-8 text-white ml-1" fill="currentColor" />}
+            </button>
+            <button onClick={nextSong} className="p-3 rounded-full bg-black/30 hover:bg-black/50 transition-colors active:scale-95">
+              <SkipForward className="w-6 h-6 text-white" fill="currentColor" />
+            </button>
+          </div>
         </div>
 
         {/* Bottom controls */}
-        <div className="absolute bottom-0 left-0 right-0 p-4 space-y-3">
-          {/* Progress bar */}
+        <div className="absolute bottom-0 left-0 right-0 p-4 space-y-3 safe-area-bottom">
           <div className="flex items-center gap-3">
-            <span className="text-white/70 text-xs w-10 text-right">
-              {formatTime(currentTime)}
-            </span>
-            <Slider
-              value={[progress]}
-              onValueChange={handleSeek}
-              max={100}
-              step={0.1}
-              className="flex-1"
-            />
-            <span className="text-white/70 text-xs w-10">
-              {formatTime(duration)}
-            </span>
+            <span className="text-white/70 text-xs w-10 text-right">{formatTime(currentTime)}</span>
+            <Slider value={[progress]} onValueChange={handleSeek} max={100} step={0.1} className="flex-1" />
+            <span className="text-white/70 text-xs w-10">{formatTime(duration)}</span>
           </div>
-
-          {/* Volume control */}
           <div className="flex items-center gap-3">
-            <button 
-              onClick={toggleMute}
-              className="p-2 rounded-full hover:bg-white/10 transition-colors"
-            >
-              {isMuted || volume === 0 ? (
-                <VolumeX className="w-5 h-5 text-white" />
-              ) : (
-                <Volume2 className="w-5 h-5 text-white" />
-              )}
+            <button onClick={toggleMute} className="p-2 rounded-full hover:bg-white/10 transition-colors">
+              {isMuted || volume === 0 ? <VolumeX className="w-5 h-5 text-white" /> : <Volume2 className="w-5 h-5 text-white" />}
             </button>
             <Slider
               value={[isMuted ? 0 : volume]}
-              onValueChange={(value) => {
-                setVolume(value[0]);
-                setIsMuted(value[0] === 0);
-              }}
-              max={100}
-              step={1}
-              className="w-24"
+              onValueChange={(value) => { setVolume(value[0]); setIsMuted(value[0] === 0); }}
+              max={100} step={1} className="w-24"
             />
           </div>
         </div>

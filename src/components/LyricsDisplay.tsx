@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { usePlayer } from '@/context/PlayerContext';
-import { Loader2, Music2, AlertCircle } from 'lucide-react';
+import { Loader2, Music2, AlertCircle, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface SyncedLine {
@@ -106,12 +106,18 @@ export function LyricsDisplay({ isVisible, onClose }: LyricsDisplayProps) {
   return (
     <div 
       className="fixed inset-0 z-50 bg-background/95 backdrop-blur-lg animate-fade-in"
-      onClick={onClose}
     >
+      {/* Close Button */}
+      <button
+        onClick={onClose}
+        className="absolute top-4 right-4 z-50 p-2.5 rounded-full bg-secondary hover:bg-secondary/80 transition-colors safe-area-top"
+      >
+        <X className="w-5 h-5 text-foreground" />
+      </button>
+
       <div 
         className="h-full overflow-y-auto px-6 py-20 scrollbar-hide"
         ref={lyricsContainerRef}
-        onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="text-center mb-8">
@@ -184,7 +190,9 @@ export function LyricsDisplay({ isVisible, onClose }: LyricsDisplayProps) {
 
         {/* Tap to close hint */}
         <div className="fixed bottom-8 left-0 right-0 text-center">
-          <p className="text-xs text-muted-foreground/50">Tap anywhere to close</p>
+          <button onClick={onClose} className="mx-auto px-6 py-2 rounded-full bg-secondary text-foreground text-sm font-medium hover:bg-secondary/80 transition-colors">
+            Close Lyrics
+          </button>
         </div>
       </div>
     </div>

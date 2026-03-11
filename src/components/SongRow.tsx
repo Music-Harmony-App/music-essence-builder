@@ -90,7 +90,13 @@ export function SongRow({
           )}>
             {song.title}
           </p>
-          <p className="text-xs text-muted-foreground truncate">
+          <p className="text-xs text-muted-foreground truncate flex items-center gap-1">
+            {song.id.startsWith('jamendo-') && (
+              <span className="badge-jamendo">J</span>
+            )}
+            {(song.id.startsWith('yt-') || song.youtubeId) && (
+              <span className="badge-yt">YT</span>
+            )}
             {song.artist}
             {song.album && ` • ${song.album}`}
           </p>
@@ -107,7 +113,7 @@ export function SongRow({
         {showMenu && (
           <button
             onClick={handleMenuClick}
-            className="icon-button w-10 h-10 opacity-0 group-hover:opacity-100 transition-opacity"
+            className="icon-button w-10 h-10"
           >
             <MoreVertical className="w-5 h-5" />
           </button>

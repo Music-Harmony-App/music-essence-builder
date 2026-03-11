@@ -3,17 +3,18 @@ import { useNavigate } from 'react-router-dom';
 import { 
   ArrowLeft, Sun, Moon, Monitor, ChevronRight, LogOut, User, Bell, 
   Music, Info, Shield, Database, Volume2, Wifi, Eye, EyeOff,
-  Trash2, Loader2, Sparkles, FileText, Clock, Palette
+  Trash2, Loader2, Sparkles, FileText, Clock, Palette, Globe
 } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
 import { useAuth } from '@/context/AuthContext';
-import { useSettings, AudioQuality } from '@/context/SettingsContext';
+import { useSettings, AudioQuality, DownloadQuality } from '@/context/SettingsContext';
 import { cn } from '@/lib/utils';
 import { Switch } from '@/components/ui/switch';
 import { Slider } from '@/components/ui/slider';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { LANGUAGES, getLanguage, setLanguage, type SupportedLanguage } from '@/utils/i18n';
 
 export default function Settings() {
   const navigate = useNavigate();
@@ -23,6 +24,7 @@ export default function Settings() {
   const [cacheSize, setCacheSize] = useState(0);
   const [isClearing, setIsClearing] = useState(false);
   const [isClearingHistory, setIsClearingHistory] = useState(false);
+  const [currentLang, setCurrentLang] = useState<SupportedLanguage>(getLanguage());
 
   useEffect(() => {
     getCacheSize().then(setCacheSize);
@@ -172,7 +174,44 @@ export default function Settings() {
           </div>
         </section>
 
-        {/* Audio Section */}
+        {/* Language Section */}
+        <section>
+          <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide mb-3">
+            Language
+          </h2>
+          <div className="bg-secondary/50 rounded-xl border border-border overflow-hidden">
+            <div className="p-4">
+              <div className="flex items-center gap-3 mb-3">
+                <Globe className="w-5 h-5 text-primary" />
+                <span className="text-sm font-medium">App Language</span>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {LANGUAGES.map((lang) => (
+                  <button
+                    key={lang.id}
+                    onClick={() => {
+                      setLanguage(lang.id);
+                      setCurrentLang(lang.id);
+                      toast.success(`Language changed to ${lang.label}`);
+                    }}
+                    className={cn(
+                      "py-2.5 px-3 rounded-xl text-sm font-medium transition-all text-left",
+                      currentLang === lang.id
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-background border border-border hover:bg-secondary"
+                    )}
+                  >
+                    <span className="block">{lang.nativeLabel}</span>
+                    {lang.nativeLabel !== lang.label && (
+                      <span className="block text-xs opacity-70">{lang.label}</span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
         <section>
           <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide mb-3">
             Audio & Playback
@@ -250,6 +289,37 @@ export default function Settings() {
                 checked={settings.gaplessPlayback}
                 onCheckedChange={(checked) => updateSetting('gaplessPlayback', checked)}
               />
+            </div>
+
+            {/* Download Quality */}
+            <div className="p-4">
+              <div className="flex items-center gap-3 mb-3">
+                <Wifi className="w-5 h-5 text-primary" />
+                <span className="text-sm font-medium">Download Quality</span>
+              </div>
+              <div className="flex gap-2">
+                {([
+                  { id: 'low' as DownloadQuality, label: 'Low', desc: 'Saves space' },
+                  { id: 'normal' as DownloadQuality, label: 'Normal', desc: 'Balanced' },
+                  { id: 'high' as DownloadQuality, label: 'High', desc: 'Best quality' },
+                ] as const).map((option) => {
+                  const isActive = settings.downloadQuality === option.id;
+                  return (
+                    <button
+                      key={option.id}
+                      onClick={() => updateSetting('downloadQuality', option.id)}
+                      className={cn(
+                        "flex-1 py-2 px-3 rounded-lg text-xs font-medium transition-all",
+                        isActive
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-background border border-border hover:bg-secondary"
+                      )}
+                    >
+                      {option.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </section>

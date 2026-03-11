@@ -32,6 +32,8 @@ import { usePlaylist, useUpdatePlaylist, useDeletePlaylist, useRemoveSongFromPla
 import { usePlayer } from '@/context/PlayerContext';
 import { useAuth } from '@/context/AuthContext';
 import { CollaboratorDialog } from '@/components/CollaboratorDialog';
+import { SharePlaylistDialog } from '@/components/SharePlaylistDialog';
+import { CommentsSection } from '@/components/CommentsSection';
 import { usePlaylistCollaborators, usePlaylistRealtimeSync } from '@/hooks/usePlaylistCollaborators';
 
 export default function PlaylistDetail() {
@@ -224,6 +226,14 @@ export default function PlaylistDetail() {
           <Play className="w-6 h-6 fill-current" />
         </Button>
 
+        {/* Share */}
+        <SharePlaylistDialog
+          playlistId={id || ''}
+          playlistName={playlist.name}
+          isPublic={playlist.is_public}
+          isOwner={isOwner}
+        />
+
         {/* Collaborator Dialog - Always visible for owners */}
         {isOwner && playlist && (
           <CollaboratorDialog
@@ -396,6 +406,13 @@ export default function PlaylistDetail() {
           </div>
         )}
       </div>
+
+      {/* Comments */}
+      {playlist.is_public && id && (
+        <div className="px-4 py-6 border-t border-border">
+          <CommentsSection targetType="playlist" targetId={id} />
+        </div>
+      )}
     </div>
   );
 }

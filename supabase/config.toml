@@ -1,7 +1,29 @@
 project_id = "krwlevjyvjihuhkxpigl"
 
+[functions.youtube-proxy]
+verify_jwt = false
+
+[functions.generate-cover]
+verify_jwt = false
+
+[functions.musicbrainz-proxy]
+verify_jwt = false
+
 [functions.jamendo-proxy]
 verify_jwt = false
 
-[functions.youtube-proxy]
+[functions.jamendo-radio-proxy]
 verify_jwt = false
+
+[functions.ai-chat]
+verify_jwt = false
+
+[functions.ai-music-tuner]
+verify_jwt = false
+
+[functions.lastfm-proxy]
+verify_jwt = false
+
+[functions.lyrics-proxy]
+verify_jwt = false
+

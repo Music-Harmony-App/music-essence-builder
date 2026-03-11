@@ -1,4 +1,4 @@
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Heart, Music, DollarSign, Shield, Users, Headphones } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 export default function Terms() {
@@ -9,103 +9,154 @@ export default function Terms() {
       {/* Header */}
       <header className="sticky top-0 z-20 bg-background/95 backdrop-blur-sm border-b border-border">
         <div className="flex items-center gap-4 px-4 py-4">
-          <button 
-            onClick={() => navigate(-1)}
-            className="icon-button"
-          >
+          <button onClick={() => navigate(-1)} className="icon-button">
             <ArrowLeft className="w-5 h-5 text-foreground" />
           </button>
-          <h1 className="text-lg font-semibold">Terms of Service</h1>
+          <h1 className="text-lg font-semibold">How VibeStream Works</h1>
         </div>
       </header>
 
-      <div className="px-6 py-6 space-y-6 max-w-2xl mx-auto">
-        <section>
-          <p className="text-sm text-muted-foreground mb-6">
-            Last updated: February 2026
-          </p>
-        </section>
-
-        <section>
-          <h2 className="text-lg font-semibold mb-3">1. Acceptance of Terms</h2>
+      <div className="px-6 py-6 space-y-8 max-w-2xl mx-auto">
+        {/* Hero */}
+        <section className="text-center py-4">
+          <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
+            <Heart className="w-8 h-8 text-primary" />
+          </div>
+          <h2 className="text-2xl font-extrabold text-foreground mb-2">Music Should Be Free to Enjoy.</h2>
+          <h3 className="text-lg font-bold text-foreground mb-2">Artists Should Be Paid Fairly.</h3>
           <p className="text-sm text-muted-foreground leading-relaxed">
-            By accessing and using VibeStream, you accept and agree to be bound by these Terms of Service. If you do not agree to these terms, please do not use our service.
+            We built VibeStream because we don't want people to struggle. 
+            This is how it works — simple, honest, no tricks.
           </p>
+          <p className="text-xs text-muted-foreground mt-2">Last updated: March 2026</p>
         </section>
 
-        <section>
-          <h2 className="text-lg font-semibold mb-3">2. Description of Service</h2>
-          <p className="text-sm text-muted-foreground leading-relaxed">
-            VibeStream is a music streaming platform that allows users to discover, listen to, and organize music. Our service includes features such as playlist creation, music recommendations powered by AI, and social sharing capabilities.
-          </p>
-        </section>
-
-        <section>
-          <h2 className="text-lg font-semibold mb-3">3. User Accounts</h2>
-          <p className="text-sm text-muted-foreground leading-relaxed mb-3">
-            To access certain features, you must create an account. You are responsible for:
-          </p>
-          <ul className="list-disc list-inside text-sm text-muted-foreground space-y-2">
-            <li>Maintaining the confidentiality of your account credentials</li>
-            <li>All activities that occur under your account</li>
-            <li>Notifying us immediately of any unauthorized use</li>
-            <li>Providing accurate and complete registration information</li>
+        {/* For Listeners */}
+        <section className="rounded-2xl bg-card border border-border p-5">
+          <div className="flex items-center gap-3 mb-3">
+            <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+              <Headphones className="w-5 h-5 text-primary" />
+            </div>
+            <h2 className="text-lg font-bold text-foreground">For Listeners</h2>
+          </div>
+          <ul className="space-y-3 text-sm text-muted-foreground">
+            <li className="flex items-start gap-2">
+              <span className="text-primary font-bold mt-0.5">✓</span>
+              <span><strong className="text-foreground">Listen for free.</strong> All music on VibeStream is free to enjoy. No subscription needed.</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <span className="text-primary font-bold mt-0.5">✓</span>
+              <span><strong className="text-foreground">Earn while you listen.</strong> Every song you stream earns you micro-rewards in dollars. It's real money.</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <span className="text-primary font-bold mt-0.5">✓</span>
+              <span><strong className="text-foreground">Cash out anytime.</strong> Withdraw to your bank via Paystack. Minimum $1.00. Converted to your local currency automatically.</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <span className="text-primary font-bold mt-0.5">✓</span>
+              <span><strong className="text-foreground">No hidden fees.</strong> What you earn is what you get. Period.</span>
+            </li>
           </ul>
         </section>
 
-        <section>
-          <h2 className="text-lg font-semibold mb-3">4. Content and Intellectual Property</h2>
-          <p className="text-sm text-muted-foreground leading-relaxed">
-            All music content available on VibeStream is provided through licensed sources. You may not download, copy, reproduce, or distribute any content without explicit permission. User-generated content such as playlists and preferences remain your property, but you grant us a license to use this data to improve our services.
-          </p>
-        </section>
-
-        <section>
-          <h2 className="text-lg font-semibold mb-3">5. Acceptable Use</h2>
-          <p className="text-sm text-muted-foreground leading-relaxed mb-3">
-            You agree not to:
-          </p>
-          <ul className="list-disc list-inside text-sm text-muted-foreground space-y-2">
-            <li>Use the service for any illegal purpose</li>
-            <li>Attempt to bypass any security measures</li>
-            <li>Share your account with others</li>
-            <li>Upload malicious content or spam</li>
-            <li>Interfere with the proper functioning of the service</li>
+        {/* For Artists */}
+        <section className="rounded-2xl bg-card border border-border p-5">
+          <div className="flex items-center gap-3 mb-3">
+            <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+              <Music className="w-5 h-5 text-primary" />
+            </div>
+            <h2 className="text-lg font-bold text-foreground">For Artists</h2>
+          </div>
+          <ul className="space-y-3 text-sm text-muted-foreground">
+            <li className="flex items-start gap-2">
+              <span className="text-primary font-bold mt-0.5">✓</span>
+              <span><strong className="text-foreground">Upload your music.</strong> MP3 or WAV. Add your title, album art, and details. It goes live instantly.</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <span className="text-primary font-bold mt-0.5">✓</span>
+              <span><strong className="text-foreground">Get streamed, get paid.</strong> Every time someone plays your song, you earn. Real dollars.</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <span className="text-primary font-bold mt-0.5">✓</span>
+              <span><strong className="text-foreground">90% goes to you.</strong> We only keep 10% to keep the platform running. That's it.</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <span className="text-primary font-bold mt-0.5">✓</span>
+              <span><strong className="text-foreground">See your stats.</strong> Track streams, earnings, and fan growth in your Artist Portal.</span>
+            </li>
           </ul>
         </section>
 
-        <section>
-          <h2 className="text-lg font-semibold mb-3">6. AI Features</h2>
-          <p className="text-sm text-muted-foreground leading-relaxed">
-            VibeStream uses artificial intelligence to provide music recommendations and chat functionality. AI-generated responses are for informational purposes only. We do not guarantee the accuracy of AI recommendations or responses.
-          </p>
+        {/* How Earnings Work */}
+        <section className="rounded-2xl bg-card border border-border p-5">
+          <div className="flex items-center gap-3 mb-3">
+            <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+              <DollarSign className="w-5 h-5 text-primary" />
+            </div>
+            <h2 className="text-lg font-bold text-foreground">How Earnings Work</h2>
+          </div>
+          <div className="space-y-3 text-sm text-muted-foreground">
+            <p><strong className="text-foreground">Listener earnings:</strong> You earn a small amount (micro-cents) for every song you fully listen to. The more you listen, the more you earn.</p>
+            <p><strong className="text-foreground">Artist earnings:</strong> You earn per stream. Rates depend on the platform's revenue pool, shared fairly among all artists based on streams.</p>
+            <p><strong className="text-foreground">Withdrawals:</strong> Cash out anytime via Paystack. Minimum withdrawal is $1.00 USD. Funds are automatically converted to your local currency (NGN, GHS, KES, ZAR, etc).</p>
+            <p><strong className="text-foreground">Platform fee:</strong> 10% of artist earnings go to VibeStream to pay for servers, licensing, and development. That's the only fee.</p>
+          </div>
         </section>
 
-        <section>
-          <h2 className="text-lg font-semibold mb-3">7. Termination</h2>
-          <p className="text-sm text-muted-foreground leading-relaxed">
-            We reserve the right to terminate or suspend your account at any time for violations of these terms or for any other reason at our discretion. You may also delete your account at any time through the settings page.
-          </p>
+        {/* Your Privacy */}
+        <section className="rounded-2xl bg-card border border-border p-5">
+          <div className="flex items-center gap-3 mb-3">
+            <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+              <Shield className="w-5 h-5 text-primary" />
+            </div>
+            <h2 className="text-lg font-bold text-foreground">Your Privacy</h2>
+          </div>
+          <ul className="space-y-2 text-sm text-muted-foreground">
+            <li>• We collect listening data to recommend better music for you.</li>
+            <li>• We <strong className="text-foreground">never sell your data</strong> to anyone.</li>
+            <li>• Your earnings and wallet info are private and encrypted.</li>
+            <li>• You can delete your account and all data anytime from Settings.</li>
+          </ul>
         </section>
 
-        <section>
-          <h2 className="text-lg font-semibold mb-3">8. Disclaimers</h2>
-          <p className="text-sm text-muted-foreground leading-relaxed">
-            VibeStream is provided "as is" without warranties of any kind. We do not guarantee uninterrupted service or error-free operation. We are not responsible for any damages arising from your use of the service.
-          </p>
+        {/* Content & Rights */}
+        <section className="rounded-2xl bg-card border border-border p-5">
+          <div className="flex items-center gap-3 mb-3">
+            <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+              <Users className="w-5 h-5 text-primary" />
+            </div>
+            <h2 className="text-lg font-bold text-foreground">Content & Rights</h2>
+          </div>
+          <ul className="space-y-2 text-sm text-muted-foreground">
+            <li>• All music on VibeStream is either Creative Commons licensed (Jamendo) or uploaded by artists who own the rights.</li>
+            <li>• If you upload music, you confirm it's yours. Don't upload other people's songs.</li>
+            <li>• We remove content that violates copyright. No exceptions.</li>
+            <li>• Playlists and preferences are yours. We just use them to make your experience better.</li>
+          </ul>
         </section>
 
-        <section>
-          <h2 className="text-lg font-semibold mb-3">9. Changes to Terms</h2>
-          <p className="text-sm text-muted-foreground leading-relaxed">
-            We may update these terms from time to time. We will notify users of significant changes through the app or via email. Continued use of the service after changes constitutes acceptance of the new terms.
-          </p>
+        {/* The Simple Rules */}
+        <section className="rounded-2xl bg-card border border-border p-5">
+          <h2 className="text-lg font-bold text-foreground mb-3">The Simple Rules</h2>
+          <ol className="space-y-2 text-sm text-muted-foreground list-decimal list-inside">
+            <li>Be kind. Don't spam, harass, or abuse other users.</li>
+            <li>Don't cheat the earnings system. We detect bots and fake streams.</li>
+            <li>Don't upload music you don't own.</li>
+            <li>Keep your account secure. Don't share your password.</li>
+            <li>If you break these rules, we may suspend your account.</li>
+          </ol>
         </section>
 
-        <section>
-          <h2 className="text-lg font-semibold mb-3">10. Contact</h2>
-          <p className="text-sm text-muted-foreground leading-relaxed">
-            For questions about these Terms of Service, please contact us through the app's feedback feature or visit our support page.
+        {/* Footer */}
+        <section className="text-center py-4">
+          <p className="text-xs text-muted-foreground">
+            That's it. No 50-page legal document. Just simple, fair rules.
+          </p>
+          <p className="text-xs text-muted-foreground mt-1">
+            Questions? Use the feedback feature in the app or email us.
+          </p>
+          <p className="text-xs text-primary font-semibold mt-3">
+            VibeStream — Music for everyone. Money for everyone. ❤️
           </p>
         </section>
       </div>

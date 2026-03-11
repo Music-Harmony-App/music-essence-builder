@@ -23,8 +23,7 @@ interface AIChatContextType {
 
 const AIChatContext = createContext<AIChatContextType | undefined>(undefined);
 
-const SUPABASE_URL = 'https://krwlevjyvjihuhkxpigl.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtyd2xldmp5dmppaHVoa3hwaWdsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njc3NDc5ODksImV4cCI6MjA4MzMyMzk4OX0.0_BW1ybO95L09cqZdB2T4ESqZqnMn-5vAHJ6wzCZhWk';
+const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ai-chat`;
 
 export function AIChatProvider({ children }: { children: ReactNode }) {
   const [messages, setMessages] = useState<Message[]>([
@@ -57,68 +56,130 @@ export function AIChatProvider({ children }: { children: ReactNode }) {
     setError(null);
 
     try {
-      // Build context from current state
       const context = {
         currentSong: currentSong ? {
           title: currentSong.title,
           artist: currentSong.artist,
         } : undefined,
         recentHistory: queue.slice(0, 10).map(s => `${s.title} by ${s.artist}`),
-        likedGenres: [], // Could be derived from liked songs
+        likedGenres: [],
       };
 
-      // Detect intent from message
       const intent = detectIntent(content);
 
-      // Prepare messages for API (last 10 messages for context)
       const chatHistory = [...messages.slice(-9), userMessage].map(m => ({
         role: m.role,
         content: m.content,
       }));
 
-      const response = await fetch(`${SUPABASE_URL}/functions/v1/ai-chat`, {
+      // Use SSE streaming
+      const resp = await fetch(CHAT_URL, {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+          'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
           messages: chatHistory,
           intent,
           context,
+          stream: true,
         }),
       });
 
-      if (!response.ok) {
-        throw new Error('Failed to get response');
+      if (!resp.ok) {
+        const errData = await resp.json().catch(() => ({}));
+        throw new Error(errData.error || `Request failed (${resp.status})`);
       }
 
-      const data = await response.json();
+      if (!resp.body) throw new Error('No response body');
 
-      if (data.error) {
-        throw new Error(data.error);
-      }
+      // Stream tokens
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder();
+      let textBuffer = '';
+      let assistantContent = '';
+      const assistantId = `assistant-${Date.now()}`;
 
-      const assistantMessage: Message = {
-        id: `assistant-${Date.now()}`,
+      // Add empty assistant message
+      setMessages(prev => [...prev, {
+        id: assistantId,
         role: 'assistant',
-        content: data.response,
+        content: '',
         timestamp: new Date(),
-      };
+      }]);
 
-      setMessages(prev => [...prev, assistantMessage]);
+      let streamDone = false;
+      while (!streamDone) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        textBuffer += decoder.decode(value, { stream: true });
+
+        let newlineIndex: number;
+        while ((newlineIndex = textBuffer.indexOf('\n')) !== -1) {
+          let line = textBuffer.slice(0, newlineIndex);
+          textBuffer = textBuffer.slice(newlineIndex + 1);
+
+          if (line.endsWith('\r')) line = line.slice(0, -1);
+          if (line.startsWith(':') || line.trim() === '') continue;
+          if (!line.startsWith('data: ')) continue;
+
+          const jsonStr = line.slice(6).trim();
+          if (jsonStr === '[DONE]') {
+            streamDone = true;
+            break;
+          }
+
+          try {
+            const parsed = JSON.parse(jsonStr);
+            const delta = parsed.choices?.[0]?.delta?.content as string | undefined;
+            if (delta) {
+              assistantContent += delta;
+              const finalContent = assistantContent;
+              setMessages(prev =>
+                prev.map(m => m.id === assistantId ? { ...m, content: finalContent } : m)
+              );
+            }
+          } catch {
+            textBuffer = line + '\n' + textBuffer;
+            break;
+          }
+        }
+      }
+
+      // Final flush
+      if (textBuffer.trim()) {
+        for (let raw of textBuffer.split('\n')) {
+          if (!raw) continue;
+          if (raw.endsWith('\r')) raw = raw.slice(0, -1);
+          if (raw.startsWith(':') || raw.trim() === '') continue;
+          if (!raw.startsWith('data: ')) continue;
+          const jsonStr = raw.slice(6).trim();
+          if (jsonStr === '[DONE]') continue;
+          try {
+            const parsed = JSON.parse(jsonStr);
+            const delta = parsed.choices?.[0]?.delta?.content as string | undefined;
+            if (delta) {
+              assistantContent += delta;
+              const finalContent = assistantContent;
+              setMessages(prev =>
+                prev.map(m => m.id === assistantId ? { ...m, content: finalContent } : m)
+              );
+            }
+          } catch { /* ignore */ }
+        }
+      }
+
     } catch (err) {
       console.error('AI Chat error:', err);
       setError(err instanceof Error ? err.message : 'Something went wrong');
       
-      const errorMessage: Message = {
+      setMessages(prev => [...prev, {
         id: `error-${Date.now()}`,
         role: 'assistant',
         content: "Sorry, I'm having trouble connecting right now. Please try again in a moment! 🎵",
         timestamp: new Date(),
-      };
-      
-      setMessages(prev => [...prev, errorMessage]);
+      }]);
     } finally {
       setIsLoading(false);
     }
@@ -140,15 +201,8 @@ export function AIChatProvider({ children }: { children: ReactNode }) {
   return (
     <AIChatContext.Provider
       value={{
-        messages,
-        isOpen,
-        isLoading,
-        error,
-        sendMessage,
-        openChat,
-        closeChat,
-        toggleChat,
-        clearMessages,
+        messages, isOpen, isLoading, error,
+        sendMessage, openChat, closeChat, toggleChat, clearMessages,
       }}
     >
       {children}
@@ -158,27 +212,15 @@ export function AIChatProvider({ children }: { children: ReactNode }) {
 
 function detectIntent(message: string): 'recommend' | 'playlist' | 'chat' | 'generate_cover' {
   const lower = message.toLowerCase();
-  
-  if (lower.includes('playlist') || lower.includes('create') || lower.includes('make me a')) {
-    return 'playlist';
-  }
-  
+  if (lower.includes('playlist') || lower.includes('create') || lower.includes('make me a')) return 'playlist';
   if (lower.includes('recommend') || lower.includes('suggest') || lower.includes('similar') || 
-      lower.includes('like this') || lower.includes('mood') || lower.includes('vibe')) {
-    return 'recommend';
-  }
-  
-  if (lower.includes('cover') || lower.includes('artwork') || lower.includes('image')) {
-    return 'generate_cover';
-  }
-  
+      lower.includes('like this') || lower.includes('mood') || lower.includes('vibe')) return 'recommend';
+  if (lower.includes('cover') || lower.includes('artwork') || lower.includes('image')) return 'generate_cover';
   return 'chat';
 }
 
 export function useAIChat() {
   const context = useContext(AIChatContext);
-  if (context === undefined) {
-    throw new Error('useAIChat must be used within an AIChatProvider');
-  }
+  if (context === undefined) throw new Error('useAIChat must be used within an AIChatProvider');
   return context;
 }

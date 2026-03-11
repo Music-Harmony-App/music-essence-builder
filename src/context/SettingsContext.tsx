@@ -2,8 +2,11 @@ import React, { createContext, useContext, useState, useEffect, ReactNode } from
 
 export type AudioQuality = 'low' | 'normal' | 'high';
 
+export type DownloadQuality = 'low' | 'normal' | 'high';
+
 interface Settings {
   audioQuality: AudioQuality;
+  downloadQuality: DownloadQuality;
   dataSaverMode: boolean;
   autoDownloadFavorites: boolean;
   privateListeningMode: boolean;
@@ -27,6 +30,7 @@ interface SettingsContextType {
 
 const defaultSettings: Settings = {
   audioQuality: 'high',
+  downloadQuality: 'normal',
   dataSaverMode: false,
   autoDownloadFavorites: false,
   privateListeningMode: false,

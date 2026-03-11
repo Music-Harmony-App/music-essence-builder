@@ -12,7 +12,8 @@ import { BottomNav } from "@/components/BottomNav";
 import { MiniPlayer } from "@/components/MiniPlayer";
 import { FullPlayer } from "@/components/FullPlayer";
 import { VideoPlayerModal } from "@/components/VideoPlayerModal";
-import { AIChatModal, AIChatFAB } from "@/components/AIChatModal";
+import { AIChatModal } from "@/components/AIChatModal";
+import { MediaSessionProvider } from "@/components/MediaSessionProvider";
 import { OfflineIndicator } from "@/components/OfflineIndicator";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import Home from "./pages/Home";
@@ -28,9 +29,13 @@ import ArtistPage from "./pages/ArtistPage";
 import LikedSongs from "./pages/LikedSongs";
 import ListeningHistory from "./pages/ListeningHistory";
 import AlbumPage from "./pages/AlbumPage";
+import CommunityMixes from "./pages/CommunityMixes";
 import Terms from "./pages/Terms";
 import Privacy from "./pages/Privacy";
 import NotFound from "./pages/NotFound";
+import AdminDashboard from "./pages/AdminDashboard";
+import Earnings from "./pages/Earnings";
+import ArtistPortal from "./pages/ArtistPortal";
 
 const queryClient = new QueryClient();
 
@@ -62,16 +67,21 @@ const App = () => (
                       <Route path="/profile" element={<Profile />} />
                       <Route path="/artist/:id" element={<ArtistPage />} />
                       <Route path="/album/:id" element={<AlbumPage />} />
+                      <Route path="/community" element={<CommunityMixes />} />
+                      <Route path="/admin" element={<AdminDashboard />} />
+                      <Route path="/earnings" element={<Earnings />} />
+                      <Route path="/artist-portal" element={<ArtistPortal />} />
                       <Route path="/terms" element={<Terms />} />
                       <Route path="/privacy" element={<Privacy />} />
                       <Route path="*" element={<NotFound />} />
                     </Routes>
-                    <MiniPlayer />
-                    <BottomNav />
-                    <FullPlayer />
-                    <VideoPlayerModal />
-                    <AIChatFAB />
-                    <AIChatModal />
+                    <MediaSessionProvider>
+                      <MiniPlayer />
+                      <BottomNav />
+                      <FullPlayer />
+                      <VideoPlayerModal />
+                      <AIChatModal />
+                    </MediaSessionProvider>
                   </div>
                 </BrowserRouter>
               </AIChatProvider>

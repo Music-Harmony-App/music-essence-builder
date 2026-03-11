@@ -121,7 +121,9 @@ export function SongCard({ song, showPlayCount, variant = 'grid', showIndex }: S
             )}>
               {song.title}
             </p>
-            <p className="text-xs text-muted-foreground truncate mt-0.5">
+            <p className="text-xs text-muted-foreground truncate mt-0.5 flex items-center gap-1">
+              {song.id.startsWith('jamendo-') && <span className="badge-jamendo">J</span>}
+              {(song.id.startsWith('yt-') || song.youtubeId) && <span className="badge-yt">YT</span>}
               {song.artist}
             </p>
           </div>
@@ -222,7 +224,9 @@ export function SongCard({ song, showPlayCount, variant = 'grid', showIndex }: S
           )}>
             {song.title}
           </p>
-          <p className="text-xs text-muted-foreground truncate mt-0.5">
+          <p className="text-xs text-muted-foreground truncate mt-0.5 flex items-center gap-1">
+            {song.id.startsWith('jamendo-') && <span className="badge-jamendo">J</span>}
+            {(song.id.startsWith('yt-') || song.youtubeId) && <span className="badge-yt">YT</span>}
             {song.artist}
           </p>
         </div>

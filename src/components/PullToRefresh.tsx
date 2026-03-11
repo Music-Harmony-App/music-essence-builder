@@ -13,7 +13,7 @@ interface PullToRefreshProps {
 export const PullToRefresh = forwardRef<HTMLDivElement, PullToRefreshProps>(
   ({ children, pullDistance, isRefreshing, progress, shouldTrigger }, ref) => {
     return (
-       <div ref={ref} className="relative overflow-auto h-full overscroll-y-contain">
+       <div ref={ref} className="relative min-h-screen overscroll-y-contain">
         {/* Pull indicator */}
         <div 
           className={cn(

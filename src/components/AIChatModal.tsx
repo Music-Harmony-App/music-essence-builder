@@ -4,12 +4,14 @@ import { useAIChat } from '@/context/AIChatContext';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import ReactMarkdown from 'react-markdown';
 
 const quickPrompts = [
   { label: '🎧 Recommend songs', prompt: 'Recommend some songs based on my taste' },
   { label: '🎉 Party playlist', prompt: 'Create a party playlist for me' },
   { label: '😌 Chill vibes', prompt: 'I need some chill music to relax' },
   { label: '💪 Workout music', prompt: 'Suggest some high-energy workout songs' },
+  { label: '🇳🇬 Afrobeats', prompt: 'Recommend the best Afrobeats songs right now' },
 ];
 
 export function AIChatModal() {
@@ -18,16 +20,12 @@ export function AIChatModal() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Scroll to bottom when new messages arrive
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  // Focus input when chat opens
   useEffect(() => {
-    if (isOpen) {
-      setTimeout(() => inputRef.current?.focus(), 100);
-    }
+    if (isOpen) setTimeout(() => inputRef.current?.focus(), 100);
   }, [isOpen]);
 
   const handleSend = async () => {
@@ -44,15 +42,10 @@ export function AIChatModal() {
     }
   };
 
-  const handleQuickPrompt = (prompt: string) => {
-    sendMessage(prompt);
-  };
-
   if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 z-50 bg-background animate-slide-up flex flex-col">
-      {/* Header */}
       <header className="flex items-center justify-between px-4 py-3 border-b border-border bg-background/95 backdrop-blur-sm">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-primary/70 flex items-center justify-center">
@@ -64,11 +57,7 @@ export function AIChatModal() {
           </div>
         </div>
         <div className="flex items-center gap-1">
-          <button
-            onClick={clearMessages}
-            className="icon-button"
-            title="Clear chat"
-          >
+          <button onClick={clearMessages} className="icon-button" title="Clear chat">
             <Trash2 className="w-5 h-5 text-muted-foreground" />
           </button>
           <button onClick={closeChat} className="icon-button">
@@ -77,7 +66,6 @@ export function AIChatModal() {
         </div>
       </header>
 
-      {/* Messages */}
       <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
         {messages.map((message) => (
           <div
@@ -95,7 +83,13 @@ export function AIChatModal() {
                   : 'bg-secondary text-foreground rounded-bl-md'
               )}
             >
-              <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+              {message.role === 'assistant' ? (
+                <div className="text-sm prose prose-sm dark:prose-invert max-w-none [&>p]:mb-2 [&>ul]:mb-2 [&>ol]:mb-2">
+                  <ReactMarkdown>{message.content}</ReactMarkdown>
+                </div>
+              ) : (
+                <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+              )}
               <p className="text-[10px] opacity-60 mt-1">
                 {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
               </p>
@@ -103,7 +97,7 @@ export function AIChatModal() {
           </div>
         ))}
         
-        {isLoading && (
+        {isLoading && messages[messages.length - 1]?.role !== 'assistant' && (
           <div className="flex justify-start">
             <div className="bg-secondary rounded-2xl rounded-bl-md px-4 py-3">
               <div className="flex items-center gap-2">
@@ -117,7 +111,6 @@ export function AIChatModal() {
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Quick Prompts */}
       {messages.length <= 2 && (
         <div className="px-4 pb-3">
           <p className="text-xs text-muted-foreground mb-2">Quick prompts</p>
@@ -125,7 +118,7 @@ export function AIChatModal() {
             {quickPrompts.map((prompt) => (
               <button
                 key={prompt.label}
-                onClick={() => handleQuickPrompt(prompt.prompt)}
+                onClick={() => sendMessage(prompt.prompt)}
                 disabled={isLoading}
                 className="chip chip-outlined text-xs py-1.5 hover:bg-secondary disabled:opacity-50"
               >
@@ -136,7 +129,6 @@ export function AIChatModal() {
         </div>
       )}
 
-      {/* Input */}
       <div className="p-4 border-t border-border bg-background safe-area-bottom">
         <div className="flex items-center gap-2">
           <div className="relative flex-1">
@@ -157,11 +149,7 @@ export function AIChatModal() {
             size="icon"
             className="rounded-full w-11 h-11 flex-shrink-0"
           >
-            {isLoading ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
-            ) : (
-              <Send className="w-5 h-5" />
-            )}
+            {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}
           </Button>
         </div>
       </div>
@@ -171,10 +159,7 @@ export function AIChatModal() {
 
 export function AIChatFAB() {
   const { toggleChat, isOpen, messages } = useAIChat();
-  
-  // Don't show FAB when chat is open
   if (isOpen) return null;
-  
   const hasUnread = messages.length > 1 && messages[messages.length - 1].role === 'assistant';
 
   return (
