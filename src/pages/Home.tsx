@@ -5,6 +5,7 @@ import { CreatePlaylistModal } from '@/components/CreatePlaylistModal';
 import { PullToRefresh } from '@/components/PullToRefresh';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { usePopularSongs, useSongsByTag } from '@/hooks/useSongs';
+import { useRecommendations } from '@/hooks/useRecommendations';
 import { usePlaylists } from '@/hooks/usePlaylists';
 import { useLikedSongs } from '@/hooks/useLikedSongs';
 import { useListeningHistory } from '@/hooks/useListeningHistory';
@@ -158,6 +159,7 @@ export default function Home() {
   const [activeMood, setActiveMood] = useState<string | null>(null);
   const [showCreatePlaylist, setShowCreatePlaylist] = useState(false);
   const { data: songs, isLoading, isError, error, refetch, isFetching } = usePopularSongs();
+  const { data: recommendedSongs, isLoading: recsLoading } = useRecommendations(20);
   const activeTag = moodFilters.find(m => m.label === activeMood)?.tag || '';
   const { data: moodSongs, isLoading: moodLoading } = useSongsByTag(activeTag, 20);
   const { data: playlists, isLoading: playlistsLoading, refetch: refetchPlaylists } = usePlaylists();
@@ -176,11 +178,13 @@ export default function Home() {
 
   const convertSong = (s: any): Song => ({
     id: s.id, title: s.title, artist: s.artist, album: s.album || 'Single',
-    duration: s.duration, albumArt: s.albumArt, audioUrl: s.audioUrl,
+    duration: s.duration, albumArt: s.albumArt, audioUrl: s.audioUrl, youtubeId: s.youtubeId,
   });
 
   const allSongs: Song[] = songs?.map(convertSong) || [];
-  const filteredSongs: Song[] = activeMood && moodSongs ? moodSongs.map(convertSong) : allSongs;
+  // Use personalized recommendations if available, fallback to popular songs
+  const personalizedSongs: Song[] = recommendedSongs?.map(convertSong) || allSongs;
+  const filteredSongs: Song[] = activeMood && moodSongs ? moodSongs.map(convertSong) : personalizedSongs;
   const quickPicks = filteredSongs.slice(0, 12);
   const trendingNow = allSongs.slice(0, 10);
 

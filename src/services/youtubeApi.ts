@@ -147,9 +147,14 @@ async function fetchYouTube(params: Record<string, string>): Promise<any> {
 
 export async function searchTracks(query: string, limit = 20): Promise<FormattedSong[]> {
   try {
+    // Prioritize official music videos by appending keywords
+    const enhancedQuery = query.toLowerCase().includes('official') || query.toLowerCase().includes('music video')
+      ? query
+      : `${query} official audio`;
+
     const data = await fetchYouTube({
       endpoint: 'search',
-      q: query,
+      q: enhancedQuery,
       maxResults: limit.toString(),
     });
 
@@ -189,7 +194,7 @@ export async function getTracksByTag(tag: string, limit = 20): Promise<Formatted
 }
 
 export async function getNewReleases(limit = 20): Promise<FormattedSong[]> {
-  return searchTracks('new music 2026', limit);
+  return searchTracks('new music 2026 official', limit);
 }
 
 export async function getTrackById(trackId: string): Promise<FormattedSong | null> {

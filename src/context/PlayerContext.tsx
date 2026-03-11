@@ -109,6 +109,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [isYtReady, setIsYtReady] = useState(false);
   const [sleepTimerEnd, setSleepTimerEnd] = useState<number | null>(null);
   const [activeEngine, setActiveEngine] = useState<'audio' | 'youtube' | null>(null);
+  const activeEngineRef = useRef<'audio' | 'youtube' | null>(null);
   const sleepTimerRef = useRef<number | null>(null);
 
   // Create HTML5 Audio element on mount
@@ -288,8 +289,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const handleYtStateChange = useCallback((event: YT.OnStateChangeEvent) => {
-    // Only process if YouTube is the active engine
-    if (activeEngine !== 'youtube') return;
+    // Use ref to avoid stale closure - this is critical for the play/pause button
+    if (activeEngineRef.current !== 'youtube') return;
     switch (event.data) {
       case YT.PlayerState.PLAYING:
         setIsPlaying(true);
@@ -298,12 +299,14 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         break;
       case YT.PlayerState.PAUSED:
         setIsPlaying(false);
+        setIsLoading(false);
         stopYtTimeUpdates();
         break;
       case YT.PlayerState.BUFFERING:
         setIsLoading(true);
         break;
       case YT.PlayerState.ENDED:
+        setIsLoading(false);
         stopYtTimeUpdates();
         if (repeatModeRef.current === 'one') {
           ytPlayerRef.current?.seekTo(0, true);
@@ -317,10 +320,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         setDuration(ytPlayerRef.current?.getDuration() || 0);
         break;
     }
-  }, [activeEngine]);
+  }, []);
 
   const handleYtError = useCallback((event: YT.OnErrorEvent) => {
-    if (activeEngine !== 'youtube') return;
+    if (activeEngineRef.current !== 'youtube') return;
     console.error('YouTube Player error:', event.data);
     setIsLoading(false);
     setIsPlaying(false);
@@ -332,7 +335,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       150: 'This video is restricted from embedded playback',
     };
     setPlayerError(errorMessages[event.data] || 'An error occurred during playback');
-  }, [activeEngine]);
+  }, []);
 
   const startYtTimeUpdates = useCallback(() => {
     if (timeUpdateIntervalRef.current) clearInterval(timeUpdateIntervalRef.current);
@@ -361,6 +364,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     const engine = getEngineType(currentSong);
     stopCurrentEngine();
     setActiveEngine(engine);
+    activeEngineRef.current = engine;
     setIsLoading(true);
     setPlayerError(null);
 
@@ -504,6 +508,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       durationSeconds: song.durationSeconds,
       albumArt: song.albumArt,
       audioUrl: song.audioUrl,
+      youtubeId: (song as any).youtubeId,
     };
     playSong(formattedSong);
   }, [playSong]);

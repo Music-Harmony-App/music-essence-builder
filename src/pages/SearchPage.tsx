@@ -199,9 +199,28 @@ export default function SearchPage() {
   const filteredResults = (() => {
     const songs = debouncedQuery ? searchResults : popularSongs;
     if (!songs || activeFilter === 'all') return songs;
-    // For now, all results are songs from Jamendo. Filter chips are ready for when we add artist/album search.
     if (activeFilter === 'songs') return songs;
-    return songs; // artists/albums/community filters will filter when those result types exist
+    if (activeFilter === 'artists') {
+      // Deduplicate by artist, show one per artist
+      const seen = new Set<string>();
+      return songs.filter(s => {
+        const key = s.artist.toLowerCase();
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    }
+    if (activeFilter === 'albums') {
+      // Deduplicate by album
+      const seen = new Set<string>();
+      return songs.filter(s => {
+        const key = `${s.artist}-${s.album}`.toLowerCase();
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    }
+    return songs;
   })();
   const displaySongs = filteredResults;
   const isLoading = debouncedQuery ? isSearching : isLoadingPopular;
