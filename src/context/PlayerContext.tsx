@@ -508,6 +508,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       durationSeconds: song.durationSeconds,
       albumArt: song.albumArt,
       audioUrl: song.audioUrl,
+      youtubeId: (song as any).youtubeId,
     };
     playSong(formattedSong);
   }, [playSong]);
