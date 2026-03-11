@@ -5,6 +5,7 @@ import { CreatePlaylistModal } from '@/components/CreatePlaylistModal';
 import { PullToRefresh } from '@/components/PullToRefresh';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { usePopularSongs, useSongsByTag } from '@/hooks/useSongs';
+import { useRecommendations } from '@/hooks/useRecommendations';
 import { usePlaylists } from '@/hooks/usePlaylists';
 import { useLikedSongs } from '@/hooks/useLikedSongs';
 import { useListeningHistory } from '@/hooks/useListeningHistory';
