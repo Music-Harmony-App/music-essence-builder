@@ -147,9 +147,14 @@ async function fetchYouTube(params: Record<string, string>): Promise<any> {
 
 export async function searchTracks(query: string, limit = 20): Promise<FormattedSong[]> {
   try {
+    // Prioritize official music videos by appending keywords
+    const enhancedQuery = query.toLowerCase().includes('official') || query.toLowerCase().includes('music video')
+      ? query
+      : `${query} official audio`;
+
     const data = await fetchYouTube({
       endpoint: 'search',
-      q: query,
+      q: enhancedQuery,
       maxResults: limit.toString(),
     });
 
