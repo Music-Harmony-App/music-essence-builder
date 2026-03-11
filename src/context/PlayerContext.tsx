@@ -362,6 +362,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     const engine = getEngineType(currentSong);
     stopCurrentEngine();
     setActiveEngine(engine);
+    activeEngineRef.current = engine;
     setIsLoading(true);
     setPlayerError(null);
 
