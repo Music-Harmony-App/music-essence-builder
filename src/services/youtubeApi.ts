@@ -194,7 +194,7 @@ export async function getTracksByTag(tag: string, limit = 20): Promise<Formatted
 }
 
 export async function getNewReleases(limit = 20): Promise<FormattedSong[]> {
-  return searchTracks('new music 2026', limit);
+  return searchTracks('new music 2026 official', limit);
 }
 
 export async function getTrackById(trackId: string): Promise<FormattedSong | null> {
