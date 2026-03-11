@@ -159,6 +159,7 @@ export default function Home() {
   const [activeMood, setActiveMood] = useState<string | null>(null);
   const [showCreatePlaylist, setShowCreatePlaylist] = useState(false);
   const { data: songs, isLoading, isError, error, refetch, isFetching } = usePopularSongs();
+  const { data: recommendedSongs, isLoading: recsLoading } = useRecommendations(20);
   const activeTag = moodFilters.find(m => m.label === activeMood)?.tag || '';
   const { data: moodSongs, isLoading: moodLoading } = useSongsByTag(activeTag, 20);
   const { data: playlists, isLoading: playlistsLoading, refetch: refetchPlaylists } = usePlaylists();
