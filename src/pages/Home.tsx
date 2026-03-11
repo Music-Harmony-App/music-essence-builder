@@ -178,7 +178,7 @@ export default function Home() {
 
   const convertSong = (s: any): Song => ({
     id: s.id, title: s.title, artist: s.artist, album: s.album || 'Single',
-    duration: s.duration, albumArt: s.albumArt, audioUrl: s.audioUrl,
+    duration: s.duration, albumArt: s.albumArt, audioUrl: s.audioUrl, youtubeId: s.youtubeId,
   });
 
   const allSongs: Song[] = songs?.map(convertSong) || [];
