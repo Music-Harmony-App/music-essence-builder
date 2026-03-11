@@ -109,6 +109,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [isYtReady, setIsYtReady] = useState(false);
   const [sleepTimerEnd, setSleepTimerEnd] = useState<number | null>(null);
   const [activeEngine, setActiveEngine] = useState<'audio' | 'youtube' | null>(null);
+  const activeEngineRef = useRef<'audio' | 'youtube' | null>(null);
   const sleepTimerRef = useRef<number | null>(null);
 
   // Create HTML5 Audio element on mount
