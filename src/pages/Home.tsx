@@ -182,7 +182,9 @@ export default function Home() {
   });
 
   const allSongs: Song[] = songs?.map(convertSong) || [];
-  const filteredSongs: Song[] = activeMood && moodSongs ? moodSongs.map(convertSong) : allSongs;
+  // Use personalized recommendations if available, fallback to popular songs
+  const personalizedSongs: Song[] = recommendedSongs?.map(convertSong) || allSongs;
+  const filteredSongs: Song[] = activeMood && moodSongs ? moodSongs.map(convertSong) : personalizedSongs;
   const quickPicks = filteredSongs.slice(0, 12);
   const trendingNow = allSongs.slice(0, 10);
 
