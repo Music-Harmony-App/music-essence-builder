@@ -289,8 +289,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const handleYtStateChange = useCallback((event: YT.OnStateChangeEvent) => {
-    // Only process if YouTube is the active engine
-    if (activeEngine !== 'youtube') return;
+    // Use ref to avoid stale closure - this is critical for the play/pause button
+    if (activeEngineRef.current !== 'youtube') return;
     switch (event.data) {
       case YT.PlayerState.PLAYING:
         setIsPlaying(true);
@@ -299,12 +299,14 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         break;
       case YT.PlayerState.PAUSED:
         setIsPlaying(false);
+        setIsLoading(false);
         stopYtTimeUpdates();
         break;
       case YT.PlayerState.BUFFERING:
         setIsLoading(true);
         break;
       case YT.PlayerState.ENDED:
+        setIsLoading(false);
         stopYtTimeUpdates();
         if (repeatModeRef.current === 'one') {
           ytPlayerRef.current?.seekTo(0, true);
@@ -318,7 +320,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         setDuration(ytPlayerRef.current?.getDuration() || 0);
         break;
     }
-  }, [activeEngine]);
+  }, []);
 
   const handleYtError = useCallback((event: YT.OnErrorEvent) => {
     if (activeEngine !== 'youtube') return;
