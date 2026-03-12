@@ -33,7 +33,8 @@ import communityPlaylist from '@/assets/community-playlist.jpg';
 import blendMix from '@/assets/blend-mix.jpg';
 import { MusicTunerDialog } from '@/components/MusicTunerDialog';
 import { PersonalMixes } from '@/components/PersonalMixes';
-
+import { ForYouSection } from '@/components/ForYouSection';
+import { BugReportButton } from '@/components/BugReportDialog';
 // Source badge component
 function SourceBadge({ songId }: { songId: string }) {
   if (songId.startsWith('jamendo-')) {
