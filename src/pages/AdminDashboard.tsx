@@ -9,11 +9,11 @@ import {
   Shield, Users, Bell, Settings, BarChart3, Flag, Power, Trash2,
   Plus, Eye, EyeOff, AlertTriangle, CheckCircle, XCircle, RefreshCw,
   Megaphone, Ban, UserCheck, Activity, Database, ChevronRight,
-  MessageSquare, CheckSquare, Square, DollarSign, ArrowDownToLine,
+  MessageSquare, CheckSquare, Square, DollarSign, ArrowDownToLine, Bug,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-type Tab = 'overview' | 'users' | 'announcements' | 'flags' | 'settings' | 'comments' | 'earnings';
+type Tab = 'overview' | 'users' | 'announcements' | 'flags' | 'settings' | 'comments' | 'earnings' | 'bugs';
 
 interface UserProfile {
   user_id: string;
@@ -203,6 +203,7 @@ export default function AdminDashboard() {
   const tabs: { id: Tab; label: string; icon: any }[] = [
     { id: 'overview', label: 'Overview', icon: BarChart3 },
     { id: 'users', label: 'Users', icon: Users },
+    { id: 'bugs', label: 'Bugs', icon: Bug },
     { id: 'comments', label: 'Comments', icon: MessageSquare },
     { id: 'earnings', label: 'Earnings', icon: DollarSign },
     { id: 'announcements', label: 'Announce', icon: Megaphone },
@@ -491,6 +492,48 @@ export default function AdminDashboard() {
                 </Button>
               </div>
             ))}
+          </div>
+        )}
+
+        {/* BUG REPORTS TAB */}
+        {!loading && activeTab === 'bugs' && (
+          <div className="space-y-3">
+            <h3 className="font-bold text-sm text-muted-foreground">
+              Bug Reports ({flags.filter(f => f.flag_type === 'bug_report').length})
+            </h3>
+            {flags.filter(f => f.flag_type === 'bug_report').length === 0 && (
+              <p className="text-sm text-muted-foreground text-center py-8">No bug reports yet 🎉</p>
+            )}
+            {flags
+              .filter(f => f.flag_type === 'bug_report')
+              .map(f => {
+                let bugData: any = {};
+                try { bugData = JSON.parse(f.reason || '{}'); } catch {}
+                return (
+                  <div key={f.id} className="glass-card p-4 rounded-2xl">
+                    <div className="flex items-start justify-between mb-2">
+                      <div className="flex items-center gap-2">
+                        <Bug className="w-4 h-4 text-destructive" />
+                        <span className="text-sm font-bold text-foreground">{bugData.title || 'Untitled Bug'}</span>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        {bugData.category && (
+                          <span className="px-2 py-0.5 rounded-full bg-muted text-[10px] font-bold text-muted-foreground">{bugData.category}</span>
+                        )}
+                        <button onClick={() => removeFlag(f.id)} className="p-1.5 rounded-full hover:bg-destructive/10">
+                          <Trash2 className="w-3.5 h-3.5 text-destructive" />
+                        </button>
+                      </div>
+                    </div>
+                    <p className="text-xs text-foreground mb-2">{bugData.description || 'No description'}</p>
+                    <div className="text-[10px] text-muted-foreground space-y-0.5">
+                      <p>Reported: {new Date(f.created_at).toLocaleString()}</p>
+                      {bugData.url && <p>Page: {bugData.url}</p>}
+                      {bugData.userAgent && <p className="truncate">Browser: {bugData.userAgent.substring(0, 80)}...</p>}
+                    </div>
+                  </div>
+                );
+              })}
           </div>
         )}
 

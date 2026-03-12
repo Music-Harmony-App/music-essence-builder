@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useSearchSongs, usePopularSongs } from '@/hooks/useSongs';
 import { usePlayer } from '@/context/PlayerContext';
+import { VoiceSearchButton } from '@/components/VoiceSearchButton';
 // Unified song type for search - compatible with both YouTube and Jamendo APIs
 interface FormattedSong {
   id: string;
@@ -198,28 +199,37 @@ export default function SearchPage() {
   // Filter results based on active filter
   const filteredResults = (() => {
     const songs = debouncedQuery ? searchResults : popularSongs;
-    if (!songs || activeFilter === 'all') return songs;
-    if (activeFilter === 'songs') return songs;
+    if (!songs) return songs;
+    
+    if (activeFilter === 'all' || activeFilter === 'songs') return songs;
+    
     if (activeFilter === 'artists') {
-      // Deduplicate by artist, show one per artist
+      // Deduplicate by artist name, show one entry per artist
       const seen = new Set<string>();
       return songs.filter(s => {
-        const key = s.artist.toLowerCase();
+        const key = s.artist.toLowerCase().trim();
         if (seen.has(key)) return false;
         seen.add(key);
         return true;
       });
     }
+    
     if (activeFilter === 'albums') {
-      // Deduplicate by album
+      // Deduplicate by album+artist combination
       const seen = new Set<string>();
       return songs.filter(s => {
-        const key = `${s.artist}-${s.album}`.toLowerCase();
-        if (seen.has(key)) return false;
+        const key = `${s.artist}-${s.album}`.toLowerCase().trim();
+        if (seen.has(key) || s.album === 'YouTube Music') return false;
         seen.add(key);
         return true;
       });
     }
+    
+    if (activeFilter === 'community') {
+      // Show only results with high engagement (community picks)
+      return songs.filter((s: any) => s.plays && (s.plays.includes('M') || s.plays.includes('B')));
+    }
+    
     return songs;
   })();
   const displaySongs = filteredResults;
@@ -263,10 +273,7 @@ export default function SearchPage() {
                   <X className="w-4 h-4" />
                 </Button>
               )}
-              <Button type="button" variant="ghost" size="icon" className="h-8 w-8 rounded-full"
-                onClick={() => { hapticPress(); toast('Voice search coming soon!', { icon: '🎤' }); }}>
-                <Mic className="w-4 h-4 text-muted-foreground" />
-              </Button>
+              <VoiceSearchButton onResult={(text) => { setQuery(text); setDebouncedQuery(text); saveSearch(text); }} />
               <Button type="button" variant="ghost" size="icon" className="h-8 w-8 rounded-full">
                 <AudioLines className="w-4 h-4 text-muted-foreground" />
               </Button>
