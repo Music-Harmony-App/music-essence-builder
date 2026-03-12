@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useSearchSongs, usePopularSongs } from '@/hooks/useSongs';
 import { usePlayer } from '@/context/PlayerContext';
+import { VoiceSearchButton } from '@/components/VoiceSearchButton';
 // Unified song type for search - compatible with both YouTube and Jamendo APIs
 interface FormattedSong {
   id: string;
