@@ -199,28 +199,37 @@ export default function SearchPage() {
   // Filter results based on active filter
   const filteredResults = (() => {
     const songs = debouncedQuery ? searchResults : popularSongs;
-    if (!songs || activeFilter === 'all') return songs;
-    if (activeFilter === 'songs') return songs;
+    if (!songs) return songs;
+    
+    if (activeFilter === 'all' || activeFilter === 'songs') return songs;
+    
     if (activeFilter === 'artists') {
-      // Deduplicate by artist, show one per artist
+      // Deduplicate by artist name, show one entry per artist
       const seen = new Set<string>();
       return songs.filter(s => {
-        const key = s.artist.toLowerCase();
+        const key = s.artist.toLowerCase().trim();
         if (seen.has(key)) return false;
         seen.add(key);
         return true;
       });
     }
+    
     if (activeFilter === 'albums') {
-      // Deduplicate by album
+      // Deduplicate by album+artist combination
       const seen = new Set<string>();
       return songs.filter(s => {
-        const key = `${s.artist}-${s.album}`.toLowerCase();
-        if (seen.has(key)) return false;
+        const key = `${s.artist}-${s.album}`.toLowerCase().trim();
+        if (seen.has(key) || s.album === 'YouTube Music') return false;
         seen.add(key);
         return true;
       });
     }
+    
+    if (activeFilter === 'community') {
+      // Show only songs with high view counts (popular community content)
+      return songs.filter(s => s.plays && (s.plays.includes('M') || s.plays.includes('B')));
+    }
+    
     return songs;
   })();
   const displaySongs = filteredResults;
