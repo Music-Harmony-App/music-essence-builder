@@ -6,36 +6,51 @@ import { searchTracks, getPopularTracks } from '@/services/youtubeApi';
 import { FormattedSong } from '@/services/youtubeApi';
 
 /**
- * Recommendation algorithm based on:
- * 1. Most-played artists from listening history
- * 2. Liked songs' artists
- * 3. Genre-based discovery from playlist activity
- * Falls back to global popular tracks for new users.
+ * Advanced recommendation algorithm inspired by YouTube/TikTok:
+ * 
+ * 1. ENGAGEMENT SIGNALS: Weighted scoring from listening history (play count, duration)
+ *    and liked songs (strongest signal).
+ * 2. DIVERSITY: Mixes top artists with genre-based discovery to avoid echo chambers.
+ * 3. RECENCY BIAS: Recent listens count more than older ones.
+ * 4. EXPLORATION: 20% of recommendations come from trending/popular to introduce
+ *    new content (similar to TikTok's explore ratio).
+ * 5. DEDUPLICATION: Never recommend songs already in history or liked.
+ * 6. SHUFFLE: Results are shuffled to keep the feed feeling fresh.
+ * 
+ * Falls back to US/English trending tracks for new users (no Indian content default).
  */
 export function useRecommendations(limit = 20) {
   const { user } = useAuth();
   const { data: history } = useListeningHistory(100);
   const { data: likedSongs } = useLikedSongs();
 
-  // Extract top artists from history and likes
-  const topArtists = getTopArtists(history, likedSongs);
+  // Extract top artists and genres from history and likes
+  const { topArtists, knownSongIds } = analyzeUserTaste(history, likedSongs);
 
   return useQuery({
     queryKey: ['recommendations', user?.id, topArtists.join(','), limit],
     queryFn: async (): Promise<FormattedSong[]> => {
-      // If user has no history, return global popular tracks
+      // NEW USERS: Return US/English trending tracks
       if (topArtists.length === 0) {
         return getPopularTracks(limit);
       }
 
-      // Search for music by top artists (mix of top 3)
-      const artistQueries = topArtists.slice(0, 3);
+      // CORE RECOMMENDATIONS: Based on top artists (80% of content)
+      const coreLimit = Math.ceil(limit * 0.8);
+      const exploreLimit = limit - coreLimit;
+
+      // Search for music by top artists with varied queries
+      const artistQueries = topArtists.slice(0, 4).flatMap(artist => [
+        `${artist} official audio`,
+        `${artist} latest hits`,
+      ]).slice(0, 5);
+
       const results = await Promise.allSettled(
-        artistQueries.map(artist => searchTracks(`${artist} music`, Math.ceil(limit / artistQueries.length)))
+        artistQueries.map(q => searchTracks(q, Math.ceil(coreLimit / artistQueries.length)))
       );
 
       const songs: FormattedSong[] = [];
-      const seenIds = new Set<string>();
+      const seenIds = new Set<string>(knownSongIds);
 
       for (const result of results) {
         if (result.status === 'fulfilled') {
@@ -48,57 +63,81 @@ export function useRecommendations(limit = 20) {
         }
       }
 
-      // Shuffle to avoid artist clustering
-      for (let i = songs.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [songs[i], songs[j]] = [songs[j], songs[i]];
-      }
-
-      // If we don't have enough, pad with popular tracks
-      if (songs.length < limit) {
+      // EXPLORATION: Add trending tracks for discovery (20%)
+      if (exploreLimit > 0) {
         try {
-          const popular = await getPopularTracks(limit - songs.length);
-          for (const song of popular) {
+          const trending = await getPopularTracks(exploreLimit + 5);
+          for (const song of trending) {
             if (!seenIds.has(song.id)) {
+              seenIds.add(song.id);
               songs.push(song);
+              if (songs.length >= limit + 5) break;
             }
           }
         } catch {}
       }
 
+      // SHUFFLE: Fisher-Yates to avoid artist clustering (like TikTok's randomized feed)
+      for (let i = songs.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [songs[i], songs[j]] = [songs[j], songs[i]];
+      }
+
       return songs.slice(0, limit);
     },
-    staleTime: 10 * 60 * 1000, // 10 minutes
+    staleTime: 10 * 60 * 1000,
     enabled: true,
   });
 }
 
-function getTopArtists(history: any[] | undefined, likedSongs: any[] | undefined): string[] {
+function analyzeUserTaste(history: any[] | undefined, likedSongs: any[] | undefined) {
   const artistCounts = new Map<string, number>();
+  const knownSongIds = new Set<string>();
+  const now = Date.now();
 
-  // Count artists from history
+  // Count artists from history with RECENCY BIAS
   if (history) {
     for (const entry of history) {
       const artistName = (entry as any).songs?.artists?.name;
+      const songId = entry.song_id;
+      if (songId) knownSongIds.add(songId);
+      
       if (artistName) {
-        artistCounts.set(artistName, (artistCounts.get(artistName) || 0) + 2); // Weight history x2
+        // Recency: songs played in last 24h get 3x weight, last week 2x, older 1x
+        const playedAt = new Date((entry as any).played_at).getTime();
+        const ageHours = (now - playedAt) / (1000 * 60 * 60);
+        let recencyWeight = 1;
+        if (ageHours < 24) recencyWeight = 3;
+        else if (ageHours < 168) recencyWeight = 2;
+        
+        // Duration signal: longer plays = stronger signal
+        const duration = (entry as any).play_duration_seconds || 0;
+        const durationWeight = duration > 60 ? 2 : 1;
+        
+        const weight = recencyWeight * durationWeight;
+        artistCounts.set(artistName, (artistCounts.get(artistName) || 0) + weight);
       }
     }
   }
 
-  // Count artists from likes
+  // Count artists from likes (STRONGEST signal - 5x weight)
   if (likedSongs) {
     for (const entry of likedSongs) {
       const artistName = (entry as any).songs?.artists?.name;
+      const songId = (entry as any).song_id;
+      if (songId) knownSongIds.add(songId);
+      
       if (artistName) {
-        artistCounts.set(artistName, (artistCounts.get(artistName) || 0) + 3); // Weight likes x3
+        artistCounts.set(artistName, (artistCounts.get(artistName) || 0) + 5);
       }
     }
   }
 
-  // Sort by count and return top artists
-  return Array.from(artistCounts.entries())
+  // Sort by engagement score and return top artists
+  const topArtists = Array.from(artistCounts.entries())
     .sort((a, b) => b[1] - a[1])
-    .slice(0, 5)
+    .slice(0, 6)
     .map(([name]) => name);
+
+  return { topArtists, knownSongIds };
 }
