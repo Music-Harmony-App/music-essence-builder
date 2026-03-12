@@ -264,10 +264,7 @@ export default function SearchPage() {
                   <X className="w-4 h-4" />
                 </Button>
               )}
-              <Button type="button" variant="ghost" size="icon" className="h-8 w-8 rounded-full"
-                onClick={() => { hapticPress(); toast('Voice search coming soon!', { icon: '🎤' }); }}>
-                <Mic className="w-4 h-4 text-muted-foreground" />
-              </Button>
+              <VoiceSearchButton onResult={(text) => { setQuery(text); setDebouncedQuery(text); saveSearch(text); }} />
               <Button type="button" variant="ghost" size="icon" className="h-8 w-8 rounded-full">
                 <AudioLines className="w-4 h-4 text-muted-foreground" />
               </Button>
