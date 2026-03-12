@@ -9,7 +9,7 @@ import {
   Shield, Users, Bell, Settings, BarChart3, Flag, Power, Trash2,
   Plus, Eye, EyeOff, AlertTriangle, CheckCircle, XCircle, RefreshCw,
   Megaphone, Ban, UserCheck, Activity, Database, ChevronRight,
-  MessageSquare, CheckSquare, Square, DollarSign, ArrowDownToLine,
+  MessageSquare, CheckSquare, Square, DollarSign, ArrowDownToLine, Bug,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
