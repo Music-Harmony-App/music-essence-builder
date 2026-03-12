@@ -226,8 +226,8 @@ export default function SearchPage() {
     }
     
     if (activeFilter === 'community') {
-      // Show only songs with high view counts (popular community content)
-      return songs.filter(s => s.plays && (s.plays.includes('M') || s.plays.includes('B')));
+      // Show only results with high engagement (community picks)
+      return songs.filter((s: any) => s.plays && (s.plays.includes('M') || s.plays.includes('B')));
     }
     
     return songs;
