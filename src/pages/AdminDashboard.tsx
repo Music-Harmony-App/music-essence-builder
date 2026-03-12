@@ -203,6 +203,7 @@ export default function AdminDashboard() {
   const tabs: { id: Tab; label: string; icon: any }[] = [
     { id: 'overview', label: 'Overview', icon: BarChart3 },
     { id: 'users', label: 'Users', icon: Users },
+    { id: 'bugs', label: 'Bugs', icon: Bug },
     { id: 'comments', label: 'Comments', icon: MessageSquare },
     { id: 'earnings', label: 'Earnings', icon: DollarSign },
     { id: 'announcements', label: 'Announce', icon: Megaphone },
