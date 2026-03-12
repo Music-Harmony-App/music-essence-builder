@@ -537,7 +537,7 @@ export default function AdminDashboard() {
           </div>
         )}
 
-
+        {!loading && activeTab === 'settings' && (
           <div className="space-y-3">
             {settings.map(s => (
               <div key={s.key} className="glass-card p-4 rounded-2xl">
