@@ -309,6 +309,11 @@ export default function Home() {
           </section>
         )}
 
+        {/* ===== FOR YOU SECTION (4 vertical, horizontal scroll) ===== */}
+        <ForYouSection />
+
+        <div className="section-divider my-1" />
+
         {/* ===== SECTION 2 (VERTICAL): Top Picks for You ===== */}
         <section className="py-3">
           <div className="flex items-center justify-between px-4 mb-2">
