@@ -659,6 +659,8 @@ export default function Home() {
           <MusicTunerDialog />
         </div>
 
+        <BugReportButton />
+
         <CreatePlaylistModal isOpen={showCreatePlaylist} onClose={() => setShowCreatePlaylist(false)} />
       </div>
     </PullToRefresh>
