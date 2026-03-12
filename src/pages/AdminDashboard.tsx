@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-type Tab = 'overview' | 'users' | 'announcements' | 'flags' | 'settings' | 'comments' | 'earnings';
+type Tab = 'overview' | 'users' | 'announcements' | 'flags' | 'settings' | 'comments' | 'earnings' | 'bugs';
 
 interface UserProfile {
   user_id: string;
