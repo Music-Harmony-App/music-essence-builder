@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Play, Pause, MoreVertical, Plus, Trash2, Edit2, Music2 } from 'lucide-react';
+import { ArrowLeft, Play, Pause, MoreVertical, Plus, Trash2, Edit2, Music2, Lock, Globe } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
