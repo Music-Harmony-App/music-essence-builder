@@ -9,7 +9,7 @@ import { searchTracks, FormattedSong } from '@/services/youtubeApi';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { hapticPress, hapticSuccess } from '@/utils/haptics';
-import { Song } from '@/context/PlayerContext';
+import { Song } from '@/types/music';
 
 const REEL_QUERIES = [
   'music video shorts 2026',

@@ -82,14 +82,14 @@ export function ShareSheet({ isOpen, onClose, title, artist, url, type }: ShareS
               <span className="text-[10px] text-muted-foreground">Copy Link</span>
             </button>
             <button onClick={() => handleSocialShare('whatsapp')} className="flex flex-col items-center gap-2">
-              <div className="w-12 h-12 rounded-full bg-green-500/10 flex items-center justify-center">
-                <MessageCircle className="w-5 h-5 text-green-500" />
+              <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+                <MessageCircle className="w-5 h-5 text-primary" />
               </div>
               <span className="text-[10px] text-muted-foreground">WhatsApp</span>
             </button>
             <button onClick={() => handleSocialShare('twitter')} className="flex flex-col items-center gap-2">
-              <div className="w-12 h-12 rounded-full bg-blue-400/10 flex items-center justify-center">
-                <Twitter className="w-5 h-5 text-blue-400" />
+              <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+                <Twitter className="w-5 h-5 text-primary" />
               </div>
               <span className="text-[10px] text-muted-foreground">Twitter</span>
             </button>

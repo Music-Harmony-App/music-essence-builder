@@ -1,4 +1,4 @@
-import { Home, Send, Compass, Library } from 'lucide-react';
+import { Home, Compass, Library, PlayCircle, User } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { usePlayer } from '@/context/PlayerContext';
 import { hapticPress } from '@/utils/haptics';
@@ -6,8 +6,8 @@ import { cn } from '@/lib/utils';
 
 const navItems = [
   { icon: Home, label: 'Home', path: '/' },
-  { icon: Send, label: 'Samples', path: '/samples' },
   { icon: Compass, label: 'Explore', path: '/explore' },
+  { icon: PlayCircle, label: 'Reels', path: '/reels' },
   { icon: Library, label: 'Library', path: '/library' },
 ];
 
