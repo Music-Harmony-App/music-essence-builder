@@ -36,6 +36,7 @@ import NotFound from "./pages/NotFound";
 import AdminDashboard from "./pages/AdminDashboard";
 import Earnings from "./pages/Earnings";
 import ArtistPortal from "./pages/ArtistPortal";
+import Reels from "./pages/Reels";
 
 const queryClient = new QueryClient();
 
