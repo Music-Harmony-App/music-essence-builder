@@ -24,7 +24,8 @@ export function BottomNav() {
           const isActive =
             location.pathname === item.path ||
             (item.path === '/library' && location.pathname.startsWith('/library')) ||
-            (item.path === '/explore' && (location.pathname === '/explore' || location.pathname === '/search'));
+            (item.path === '/explore' && (location.pathname === '/explore' || location.pathname === '/search')) ||
+            (item.path === '/reels' && location.pathname === '/reels');
           const Icon = item.icon;
 
           return (
