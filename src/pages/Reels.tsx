@@ -127,6 +127,8 @@ export default function Reels() {
         id: currentReel.id,
         title: currentReel.title,
         artist: currentReel.artist,
+        album: currentReel.album || 'YouTube Music',
+        duration: currentReel.duration || '0:00',
         albumArt: currentReel.albumArt,
         audioUrl: currentReel.audioUrl,
         youtubeId: currentReel.youtubeId,
