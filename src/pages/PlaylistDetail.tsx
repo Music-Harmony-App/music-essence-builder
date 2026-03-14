@@ -209,9 +209,25 @@ export default function PlaylistDetail() {
           {playlist.description && (
             <p className="text-sm text-muted-foreground mb-2">{playlist.description}</p>
           )}
-          <p className="text-sm text-muted-foreground">
-            {playlist.playlist_songs?.length || 0} songs • {getTotalDuration()}
-          </p>
+          <div className="flex items-center gap-2">
+            <p className="text-sm text-muted-foreground">
+              {playlist.playlist_songs?.length || 0} songs • {getTotalDuration()}
+            </p>
+            {isOwner && (
+              <button
+                onClick={async () => {
+                  await updatePlaylist.mutateAsync({
+                    playlistId: id || '',
+                    isPublic: !playlist.is_public,
+                  });
+                }}
+                className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-muted/50 text-xs font-medium text-muted-foreground hover:bg-muted transition-colors"
+              >
+                {playlist.is_public ? <Globe className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
+                {playlist.is_public ? 'Public' : 'Private'}
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
