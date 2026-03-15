@@ -662,16 +662,14 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
             if (earnErr) console.warn('Earnings tracking error:', earnErr.message);
 
             // Update wallet balance
-            await supabase.rpc('increment_wallet_balance' as any, { p_user_id: userId, p_amount: earningsCents }).catch(() => {
-              // Fallback: direct update if RPC doesn't exist
-              supabase.from('user_wallets').select('balance_cents').eq('user_id', userId).maybeSingle().then(({ data: w }) => {
-                if (w) {
-                  supabase.from('user_wallets').update({ balance_cents: w.balance_cents + earningsCents }).eq('user_id', userId);
-                } else {
-                  supabase.from('user_wallets').insert({ user_id: userId, balance_cents: earningsCents });
-                }
-              });
-            });
+            try {
+              const { data: w } = await supabase.from('user_wallets').select('balance_cents').eq('user_id', userId).maybeSingle();
+              if (w) {
+                await supabase.from('user_wallets').update({ balance_cents: w.balance_cents + earningsCents }).eq('user_id', userId);
+              } else {
+                await supabase.from('user_wallets').insert({ user_id: userId, balance_cents: earningsCents });
+              }
+            } catch { /* wallet update failed silently */ }
           } catch (err) {
             console.warn('History/earnings error:', err);
           }
