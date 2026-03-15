@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { Users, Music, TrendingUp, Sparkles, Clock, ChevronLeft, Play } from 'lucide-react';
+import { Users, Music, TrendingUp, Sparkles, Clock, ChevronLeft, Play, Activity, Headphones } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 
@@ -16,10 +16,20 @@ interface PublicPlaylist {
   song_count?: number;
 }
 
+interface RecentActivity {
+  username: string;
+  songTitle: string;
+  artistName: string;
+  albumArt: string;
+  playedAt: string;
+}
+
 export default function CommunityMixes() {
   const navigate = useNavigate();
   const [playlists, setPlaylists] = useState<PublicPlaylist[]>([]);
   const [loading, setLoading] = useState(true);
+  const [activityFeed, setActivityFeed] = useState<RecentActivity[]>([]);
+  const [loadingActivity, setLoadingActivity] = useState(true);
 
   useEffect(() => {
     const fetchPublic = async () => {
@@ -39,11 +49,56 @@ export default function CommunityMixes() {
       }
       setLoading(false);
     };
+
+    const fetchActivity = async () => {
+      setLoadingActivity(true);
+      try {
+        // Get recent listening history from all users (public activity)
+        const { data } = await supabase
+          .from('listening_history')
+          .select(`
+            played_at,
+            songs (
+              title,
+              album_art_url,
+              artists (name)
+            ),
+            profiles!listening_history_user_id_fkey (username)
+          `)
+          .order('played_at', { ascending: false })
+          .limit(20);
+
+        if (data) {
+          setActivityFeed(data.filter((d: any) => d.songs && d.profiles).map((d: any) => ({
+            username: d.profiles?.username || 'Someone',
+            songTitle: d.songs?.title || 'Unknown',
+            artistName: d.songs?.artists?.name || 'Unknown',
+            albumArt: d.songs?.album_art_url || '',
+            playedAt: d.played_at,
+          })));
+        }
+      } catch (err) {
+        console.warn('Activity feed error:', err);
+      }
+      setLoadingActivity(false);
+    };
+
     fetchPublic();
+    fetchActivity();
   }, []);
 
   const newest = playlists.slice(0, 10);
   const trending = [...playlists].sort(() => Math.random() - 0.5).slice(0, 10);
+
+  const formatTimeAgo = (dateStr: string) => {
+    const diff = Date.now() - new Date(dateStr).getTime();
+    const mins = Math.floor(diff / 60000);
+    if (mins < 1) return 'Just now';
+    if (mins < 60) return `${mins}m ago`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return `${hrs}h ago`;
+    return `${Math.floor(hrs / 24)}d ago`;
+  };
 
   const PlaylistCard = ({ playlist }: { playlist: PublicPlaylist }) => (
     <button
@@ -79,9 +134,49 @@ export default function CommunityMixes() {
         </button>
         <div>
           <h1 className="text-xl font-extrabold text-foreground">Community</h1>
-          <p className="text-xs text-muted-foreground">Discover public playlists & mixes</p>
+          <p className="text-xs text-muted-foreground">Discover public playlists & see what others are listening to</p>
         </div>
       </div>
+
+      {/* Activity Feed */}
+      <section className="py-4">
+        <div className="flex items-center gap-2 px-5 mb-3">
+          <Activity className="w-5 h-5 text-primary" />
+          <h2 className="text-base font-bold">Live Activity</h2>
+        </div>
+        {loadingActivity ? (
+          <div className="flex items-center justify-center py-6">
+            <Headphones className="w-6 h-6 text-muted-foreground animate-pulse" />
+          </div>
+        ) : activityFeed.length > 0 ? (
+          <div className="space-y-1 px-5">
+            {activityFeed.slice(0, 8).map((item, i) => (
+              <div key={i} className="flex items-center gap-3 py-2.5 px-3 rounded-xl hover:bg-muted/40 transition-colors">
+                <div className="w-10 h-10 rounded-lg overflow-hidden bg-muted flex-shrink-0">
+                  {item.albumArt ? (
+                    <img src={item.albumArt} alt="" className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center">
+                      <Music className="w-4 h-4 text-muted-foreground" />
+                    </div>
+                  )}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm text-foreground truncate">
+                    <span className="font-semibold">{item.username}</span>
+                    <span className="text-muted-foreground"> listened to </span>
+                    <span className="font-medium">{item.songTitle}</span>
+                  </p>
+                  <p className="text-[10px] text-muted-foreground">{item.artistName} • {formatTimeAgo(item.playedAt)}</p>
+                </div>
+                <Headphones className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-center text-sm text-muted-foreground py-4 px-5">No recent activity yet. Start listening!</p>
+        )}
+      </section>
 
       {loading ? (
         <div className="flex items-center justify-center py-20">

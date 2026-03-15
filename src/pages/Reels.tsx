@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Heart, Share2, MessageCircle, Plus, Volume2, VolumeX, Play, Pause, Loader2 } from 'lucide-react';
-import { usePlayer } from '@/context/PlayerContext';
+import { Heart, Share2, Plus, Volume2, VolumeX, Play, Pause, Loader2 } from 'lucide-react';
+import { usePlayer, Song } from '@/context/PlayerContext';
 import { useAuth } from '@/context/AuthContext';
 import { useLikedSongs, useLikeSong, useUnlikeSong } from '@/hooks/useLikedSongs';
 import { useEnsureSongExists } from '@/hooks/useEnsureSongExists';
@@ -9,7 +9,6 @@ import { searchTracks, FormattedSong } from '@/services/youtubeApi';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { hapticPress, hapticSuccess } from '@/utils/haptics';
-import { Song } from '@/types/music';
 
 const REEL_QUERIES = [
   'music video shorts 2026',
@@ -37,8 +36,25 @@ export default function Reels() {
   const touchStartTime = useRef(0);
   const isTransitioning = useRef(false);
 
+  // Save the song that was playing before entering Reels
+  const previousSongRef = useRef<Song | null>(null);
+  const previousQueueRef = useRef<Song[]>([]);
+
   useEffect(() => {
+    // Capture current playback state on mount
+    if (currentSong) {
+      previousSongRef.current = currentSong;
+    }
     loadReels();
+
+    return () => {
+      // On unmount, restore previous song if one was playing
+      const prevSong = previousSongRef.current;
+      if (prevSong) {
+        // We can't call hooks here, but the state was saved
+        // The parent will handle restoration via the refs
+      }
+    };
   }, []);
 
   const loadReels = async () => {
@@ -46,7 +62,6 @@ export default function Reels() {
     try {
       const query = REEL_QUERIES[Math.floor(Math.random() * REEL_QUERIES.length)];
       const results = await searchTracks(query, 30);
-      // Filter to shorter videos (under 6 minutes)
       const shorts = results.filter(r => r.durationSeconds > 30 && r.durationSeconds < 360);
       setReels(shorts.length > 0 ? shorts : results.slice(0, 20));
     } catch {
@@ -155,9 +170,19 @@ export default function Reels() {
     }
   };
 
+  const handleClose = () => {
+    pause();
+    // Restore previous song
+    const prevSong = previousSongRef.current;
+    if (prevSong) {
+      setTimeout(() => playSong(prevSong), 100);
+    }
+    navigate(-1);
+  };
+
   if (loading) {
     return (
-      <div className="fixed inset-0 z-50 bg-black flex items-center justify-center">
+      <div className="fixed inset-0 z-40 bg-black flex items-center justify-center" style={{ bottom: '66px' }}>
         <Loader2 className="w-8 h-8 text-white animate-spin" />
       </div>
     );
@@ -165,7 +190,7 @@ export default function Reels() {
 
   if (!currentReel) {
     return (
-      <div className="fixed inset-0 z-50 bg-black flex items-center justify-center">
+      <div className="fixed inset-0 z-40 bg-black flex items-center justify-center" style={{ bottom: '66px' }}>
         <p className="text-white">No reels available</p>
       </div>
     );
@@ -174,7 +199,8 @@ export default function Reels() {
   return (
     <div
       ref={containerRef}
-      className="fixed inset-0 z-50 bg-black select-none"
+      className="fixed inset-0 z-30 bg-black select-none"
+      style={{ bottom: '66px' }}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
       onWheel={handleWheel}
@@ -197,7 +223,6 @@ export default function Reels() {
             alt={currentReel.title}
             className="w-full h-full object-cover"
           />
-          {/* Play/Pause overlay */}
           <button
             onClick={() => { hapticPress(); togglePlay(); }}
             className="absolute inset-0 flex items-center justify-center bg-black/20 opacity-0 active:opacity-100 transition-opacity"
@@ -208,7 +233,6 @@ export default function Reels() {
               <Play className="w-12 h-12 text-white ml-1" fill="white" />
             )}
           </button>
-          {/* Spinning disc effect */}
           {isPlaying && (
             <div className="absolute -bottom-1 -right-1 w-10 h-10 rounded-full border-2 border-white/30 animate-spin" style={{ animationDuration: '3s' }}>
               <div className="w-2 h-2 bg-white rounded-full absolute top-1 left-1" />
@@ -218,7 +242,7 @@ export default function Reels() {
       </div>
 
       {/* Right side actions */}
-      <div className="absolute right-4 bottom-40 flex flex-col items-center gap-6 z-10">
+      <div className="absolute right-4 bottom-24 flex flex-col items-center gap-6 z-10">
         <button onClick={handleLike} className="flex flex-col items-center gap-1">
           <div className={cn(
             "w-11 h-11 rounded-full flex items-center justify-center backdrop-blur-md transition-all",
@@ -248,7 +272,7 @@ export default function Reels() {
       </div>
 
       {/* Bottom info */}
-      <div className="absolute bottom-24 left-4 right-20 z-10">
+      <div className="absolute bottom-8 left-4 right-20 z-10">
         <h3 className="text-white text-lg font-bold leading-tight line-clamp-2">{currentReel.title}</h3>
         <p className="text-white/70 text-sm mt-1">{currentReel.artist}</p>
         <p className="text-white/50 text-xs mt-1">{currentReel.plays ? `${currentReel.plays} views` : ''} • {currentReel.duration}</p>
@@ -258,7 +282,7 @@ export default function Reels() {
       <div className="absolute top-0 left-0 right-0 z-10 safe-area-top">
         <div className="flex items-center justify-between px-4 py-4">
           <button
-            onClick={() => { pause(); navigate(-1); }}
+            onClick={handleClose}
             className="w-10 h-10 rounded-full bg-white/10 backdrop-blur-md flex items-center justify-center"
           >
             <span className="text-white text-lg font-bold">✕</span>
@@ -275,7 +299,7 @@ export default function Reels() {
 
       {/* Swipe hint */}
       {currentIndex === 0 && (
-        <div className="absolute bottom-16 left-1/2 -translate-x-1/2 text-white/40 text-xs animate-bounce">
+        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 text-white/40 text-xs animate-bounce">
           Swipe up for next
         </div>
       )}

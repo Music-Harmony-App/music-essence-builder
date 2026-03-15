@@ -1,4 +1,4 @@
-import { X, Minimize2, Volume2, VolumeX, Play, Pause, SkipBack, SkipForward, Music, ExternalLink } from 'lucide-react';
+import { X, Minimize2, Maximize2, Volume2, VolumeX, Play, Pause, SkipBack, SkipForward, Music, ExternalLink } from 'lucide-react';
 import { usePlayer } from '@/context/PlayerContext';
 import { Slider } from '@/components/ui/slider';
 import { useEffect, useRef, useState } from 'react';
@@ -12,7 +12,9 @@ export function VideoPlayerModal() {
   const [isMuted, setIsMuted] = useState(false);
   const [showControls, setShowControls] = useState(true);
   const [previousVolume, setPreviousVolume] = useState(volume);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const controlsTimeoutRef = useRef<number | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!isVideoMode) return;
@@ -21,6 +23,13 @@ export function VideoPlayerModal() {
     controlsTimeoutRef.current = window.setTimeout(hideControls, 3000);
     return () => { if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current); };
   }, [isVideoMode, isPlaying, showControls]);
+
+  // Listen for fullscreen change
+  useEffect(() => {
+    const handleFSChange = () => setIsFullscreen(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', handleFSChange);
+    return () => document.removeEventListener('fullscreenchange', handleFSChange);
+  }, []);
 
   const handleInteraction = () => setShowControls(true);
 
@@ -32,6 +41,22 @@ export function VideoPlayerModal() {
   const toggleMute = () => {
     if (isMuted) { setVolume(previousVolume || 80); setIsMuted(false); }
     else { setPreviousVolume(volume); setVolume(0); setIsMuted(true); }
+  };
+
+  const toggleFullscreen = () => {
+    if (!containerRef.current) return;
+    if (!document.fullscreenElement) {
+      containerRef.current.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen().catch(() => {});
+    }
+  };
+
+  const handleClose = () => {
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    }
+    toggleVideoMode();
   };
 
   const formatTime = (seconds: number) => {
@@ -47,6 +72,7 @@ export function VideoPlayerModal() {
 
   return (
     <div
+      ref={containerRef}
       className="fixed inset-0 z-[100] bg-black flex flex-col"
       onMouseMove={handleInteraction}
       onTouchStart={handleInteraction}
@@ -87,7 +113,7 @@ export function VideoPlayerModal() {
       <div className={`absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/40 transition-opacity duration-300 ${showControls ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
         {/* Top bar */}
         <div className="absolute top-0 left-0 right-0 p-4 flex items-center justify-between safe-area-top">
-          <button onClick={toggleVideoMode} className="p-2.5 rounded-full bg-black/40 hover:bg-black/60 transition-colors active:scale-95">
+          <button onClick={handleClose} className="p-2.5 rounded-full bg-black/40 hover:bg-black/60 transition-colors active:scale-95">
             <Minimize2 className="w-5 h-5 text-white" />
           </button>
           <div className="text-center flex-1 mx-4">
@@ -95,12 +121,15 @@ export function VideoPlayerModal() {
             <p className="text-white/70 text-xs truncate">{currentSong.artist}</p>
           </div>
           <div className="flex items-center gap-2">
+            <button onClick={toggleFullscreen} className="p-2.5 rounded-full bg-black/40 hover:bg-black/60 transition-colors active:scale-95">
+              <Maximize2 className="w-5 h-5 text-white" />
+            </button>
             {isYouTubeTrack && (
               <a href={`https://www.youtube.com/watch?v=${youtubeId}`} target="_blank" rel="noopener noreferrer" className="p-2.5 rounded-full bg-black/40 hover:bg-black/60 transition-colors">
                 <ExternalLink className="w-5 h-5 text-white" />
               </a>
             )}
-            <button onClick={toggleVideoMode} className="p-2.5 rounded-full bg-black/40 hover:bg-black/60 transition-colors active:scale-95">
+            <button onClick={handleClose} className="p-2.5 rounded-full bg-black/40 hover:bg-black/60 transition-colors active:scale-95">
               <X className="w-5 h-5 text-white" />
             </button>
           </div>
