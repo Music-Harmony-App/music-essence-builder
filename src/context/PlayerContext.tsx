@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useRef, useEffect, ReactNode, useCallback } from 'react';
 import { FormattedSong } from '@/services/jamendoApi';
 import { supabase } from '@/integrations/supabase/client';
+import { offlineCache } from '@/services/offlineCache';
 
 export interface Song {
   id: string;
@@ -87,6 +88,69 @@ function loadYouTubeAPI(): Promise<void> {
   return ytApiLoadPromise;
 }
 
+// Helper: ensure a song is persisted in the songs table and return its UUID
+async function ensureSongInDB(song: Song): Promise<string | null> {
+  try {
+    const youtubeId = song.youtubeId || (song.id.startsWith('yt-') ? song.id.replace('yt-', '') : null);
+    
+    if (youtubeId) {
+      // Check by youtube_id
+      const { data: existing } = await supabase
+        .from('songs')
+        .select('id')
+        .eq('youtube_id', youtubeId)
+        .maybeSingle();
+      if (existing) return existing.id;
+
+      // Create artist
+      let artistId: string | null = null;
+      if (song.artist && song.artist !== 'Unknown Artist') {
+        const { data: existingArtist } = await supabase
+          .from('artists').select('id').ilike('name', song.artist).maybeSingle();
+        if (existingArtist) {
+          artistId = existingArtist.id;
+        } else {
+          const { data: newArtist } = await supabase
+            .from('artists').insert({ name: song.artist }).select('id').single();
+          if (newArtist) artistId = newArtist.id;
+        }
+      }
+
+      const { data: newSong, error } = await supabase
+        .from('songs')
+        .insert({
+          title: song.title,
+          youtube_id: youtubeId,
+          artist_id: artistId,
+          audio_url: song.audioUrl || `https://www.youtube.com/watch?v=${youtubeId}`,
+          album_art_url: song.albumArt,
+          duration_seconds: song.durationSeconds || 0,
+        })
+        .select('id')
+        .single();
+
+      if (error) {
+        if (error.code === '23505') {
+          const { data: retryFetch } = await supabase
+            .from('songs').select('id').eq('youtube_id', youtubeId).single();
+          return retryFetch?.id || null;
+        }
+        console.warn('ensureSongInDB insert error:', error.message);
+        return null;
+      }
+      return newSong?.id || null;
+    }
+
+    // Non-YouTube song - check by ID directly
+    const { data: existing } = await supabase
+      .from('songs').select('id').eq('id', song.id).maybeSingle();
+    return existing?.id || null;
+  } catch (err) {
+    console.warn('ensureSongInDB error:', err);
+    return null;
+  }
+}
+
 export function PlayerProvider({ children }: { children: ReactNode }) {
   const ytPlayerRef = useRef<YT.Player | null>(null);
   const playerContainerRef = useRef<HTMLDivElement | null>(null);
@@ -119,7 +183,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     audio.volume = volume / 100;
     audioRef.current = audio;
 
-    // Audio event listeners
     const onPlay = () => { setIsPlaying(true); setIsLoading(false); };
     const onPause = () => { setIsPlaying(false); };
     const onTimeUpdate = () => {
@@ -136,7 +199,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     const onWaiting = () => setIsLoading(true);
     const onCanPlay = () => setIsLoading(false);
     const onEnded = () => {
-      if (repeatMode === 'one') {
+      if (repeatModeRef.current === 'one') {
         audio.currentTime = 0;
         audio.play().catch(() => {});
       } else {
@@ -144,7 +207,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       }
     };
     const onError = () => {
-      // Retry with audiodownload URL if available
       const song = currentSongRef.current;
       if (song?.audioUrl && audio.src !== song.audioUrl.replace(/\/mp32\/.*/, '/mp32/')) {
         const downloadUrl = `https://prod-1.storage.jamendo.com/download/track/${song.id.replace('jamendo-', '')}/mp32/`;
@@ -179,9 +241,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       audio.pause();
       audio.src = '';
     };
-  }, []); // Note: repeatMode handled via ref pattern below
+  }, []);
 
-  // Keep repeatMode accessible in audio ended handler
   const repeatModeRef = useRef(repeatMode);
   const currentSongRef = useRef(currentSong);
   useEffect(() => { repeatModeRef.current = repeatMode; }, [repeatMode]);
@@ -192,7 +253,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     if (!sleepTimerEnd) return;
     const checkTimer = () => {
       if (Date.now() >= sleepTimerEnd) {
-        // Fade out
         const fadeSteps = 10;
         let currentStep = 0;
         const originalVolume = volume;
@@ -222,23 +282,16 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     return () => { if (sleepTimerRef.current) clearInterval(sleepTimerRef.current); };
   }, [sleepTimerEnd, volume, activeEngine, isYtReady]);
 
-  // Determine which engine a song needs
   const getEngineType = useCallback((song: Song | null): 'audio' | 'youtube' => {
     if (!song) return 'audio';
-    // If the song has a direct audio URL that's NOT a youtube watch URL, use HTML5 Audio
     if (song.audioUrl && !song.audioUrl.includes('youtube.com/watch')) return 'audio';
-    // If it has a youtubeId, use YouTube
     if (song.youtubeId) return 'youtube';
     if (song.id.startsWith('yt-')) return 'youtube';
-    // Default to audio
     return 'audio';
   }, []);
 
-  // Stop current engine
   const stopCurrentEngine = useCallback(() => {
-    if (audioRef.current) {
-      audioRef.current.pause();
-    }
+    if (audioRef.current) audioRef.current.pause();
     if (ytPlayerRef.current && isYtReady) {
       try { ytPlayerRef.current.pauseVideo(); } catch {}
     }
@@ -289,7 +342,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const handleYtStateChange = useCallback((event: YT.OnStateChangeEvent) => {
-    // Use ref to avoid stale closure - this is critical for the play/pause button
     if (activeEngineRef.current !== 'youtube') return;
     switch (event.data) {
       case YT.PlayerState.PLAYING:
@@ -357,7 +409,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  // Load and play when song changes - DUAL ENGINE LOGIC
+  // Load and play when song changes
   useEffect(() => {
     if (!currentSong) return;
     
@@ -369,7 +421,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     setPlayerError(null);
 
     if (engine === 'audio') {
-      // HTML5 Audio playback (Jamendo, direct MP3, local files)
       if (audioRef.current && currentSong.audioUrl) {
         audioRef.current.src = currentSong.audioUrl;
         audioRef.current.volume = volume / 100;
@@ -382,7 +433,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         setIsLoading(false);
       }
     } else if (engine === 'youtube') {
-      // YouTube IFrame playback
       if (!isYtReady) {
         setPlayerError('YouTube player is still loading...');
         setIsLoading(false);
@@ -398,6 +448,17 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         ytPlayerRef.current.loadVideoById(youtubeId);
       }
     }
+
+    // Cache for offline recently-played
+    offlineCache.addRecentlyPlayed({
+      id: currentSong.id,
+      title: currentSong.title,
+      artist: currentSong.artist,
+      album: currentSong.album,
+      albumArt: currentSong.albumArt,
+      duration: currentSong.duration,
+      youtubeId: currentSong.youtubeId,
+    }).catch(() => {});
   }, [currentSong, isYtReady, getEngineType, stopCurrentEngine]);
 
   // Volume sync
@@ -408,7 +469,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   const nextSongInternal = useCallback(() => {
     if (queue.length === 0) return;
-    const currentIndex = queue.findIndex(s => s.id === currentSong?.id);
+    const currentIndex = queue.findIndex(s => s.id === currentSongRef.current?.id);
     let nextIndex: number;
     if (isShuffled) {
       nextIndex = Math.floor(Math.random() * queue.length);
@@ -421,7 +482,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     setCurrentSong(queue[nextIndex]);
     setProgressState(0);
     setCurrentTime(0);
-  }, [queue, currentSong, isShuffled]);
+  }, [queue, isShuffled]);
 
   const play = useCallback(() => {
     if (activeEngine === 'audio' && audioRef.current) {
@@ -545,7 +606,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const toggleVideoMode = () => setIsVideoMode(prev => !prev);
   const clearError = () => setPlayerError(null);
 
-  // Listening history tracking - save after 30 seconds of play
+  // ========== LISTENING HISTORY + EARNINGS TRACKING ==========
   const historyTrackedRef = useRef<string | null>(null);
   const playStartRef = useRef<number>(0);
 
@@ -560,22 +621,59 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     if (!isPlaying || !currentSong) return;
     if (historyTrackedRef.current === currentSong.id) return;
 
+    const songSnapshot = currentSong; // capture in closure
+
     const interval = setInterval(() => {
       playStartRef.current += 1;
-      if (playStartRef.current >= 30 && historyTrackedRef.current !== currentSong.id) {
-        historyTrackedRef.current = currentSong.id;
-        // Insert into listening_history
-        supabase.auth.getUser().then(({ data }) => {
-          if (data.user) {
-            supabase.from('listening_history').insert({
-              user_id: data.user.id,
-              song_id: currentSong.id,
-              play_duration_seconds: Math.round(currentTime),
-            }).then(({ error }) => {
-              if (error) console.warn('History tracking error:', error.message);
+      if (playStartRef.current >= 30 && historyTrackedRef.current !== songSnapshot.id) {
+        historyTrackedRef.current = songSnapshot.id;
+        
+        // Save history AND earnings in background
+        (async () => {
+          try {
+            const { data: userData } = await supabase.auth.getUser();
+            if (!userData.user) return;
+            const userId = userData.user.id;
+
+            // Ensure song exists in DB and get its UUID
+            const dbSongId = await ensureSongInDB(songSnapshot);
+            if (!dbSongId) {
+              console.warn('Could not persist song to DB for history tracking');
+              return;
+            }
+
+            // Insert listening history
+            const { error: histErr } = await supabase.from('listening_history').insert({
+              user_id: userId,
+              song_id: dbSongId,
+              play_duration_seconds: Math.max(30, Math.round(playStartRef.current)),
             });
+            if (histErr) console.warn('History tracking error:', histErr.message);
+            else console.log('✅ Saved to history:', songSnapshot.title);
+
+            // Insert demo earnings (micro-reward for listening)
+            const earningsCents = Math.max(1, Math.round(playStartRef.current / 60)); // ~1 cent per minute
+            const { error: earnErr } = await supabase.from('earnings_log').insert({
+              user_id: userId,
+              amount_cents: earningsCents,
+              type: 'listen',
+              song_id: dbSongId,
+            });
+            if (earnErr) console.warn('Earnings tracking error:', earnErr.message);
+
+            // Update wallet balance
+            try {
+              const { data: w } = await supabase.from('user_wallets').select('balance_cents').eq('user_id', userId).maybeSingle();
+              if (w) {
+                await supabase.from('user_wallets').update({ balance_cents: w.balance_cents + earningsCents }).eq('user_id', userId);
+              } else {
+                await supabase.from('user_wallets').insert({ user_id: userId, balance_cents: earningsCents });
+              }
+            } catch { /* wallet update failed silently */ }
+          } catch (err) {
+            console.warn('History/earnings error:', err);
           }
-        });
+        })();
       }
     }, 1000);
 
