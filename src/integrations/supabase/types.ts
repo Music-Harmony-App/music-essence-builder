@@ -14,6 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      activity_feed: {
+        Row: {
+          activity_type: string
+          album_art_url: string | null
+          artist_name: string | null
+          created_at: string
+          id: string
+          song_id: string | null
+          song_title: string
+          user_id: string
+          username: string | null
+        }
+        Insert: {
+          activity_type?: string
+          album_art_url?: string | null
+          artist_name?: string | null
+          created_at?: string
+          id?: string
+          song_id?: string | null
+          song_title: string
+          user_id: string
+          username?: string | null
+        }
+        Update: {
+          activity_type?: string
+          album_art_url?: string | null
+          artist_name?: string | null
+          created_at?: string
+          id?: string
+          song_id?: string | null
+          song_title?: string
+          user_id?: string
+          username?: string | null
+        }
+        Relationships: []
+      }
       albums: {
         Row: {
           artist_id: string | null
@@ -545,6 +581,7 @@ export type Database = {
           id: string
           jamendo_id: string | null
           title: string
+          uploader_user_id: string | null
           youtube_id: string | null
         }
         Insert: {
@@ -557,6 +594,7 @@ export type Database = {
           id?: string
           jamendo_id?: string | null
           title: string
+          uploader_user_id?: string | null
           youtube_id?: string | null
         }
         Update: {
@@ -569,6 +607,7 @@ export type Database = {
           id?: string
           jamendo_id?: string | null
           title?: string
+          uploader_user_id?: string | null
           youtube_id?: string | null
         }
         Relationships: [
@@ -632,6 +671,54 @@ export type Database = {
           created_at?: string
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_uploads: {
+        Row: {
+          album_name: string | null
+          audio_url: string
+          cover_url: string | null
+          created_at: string
+          earnings_cents: number
+          genre: string | null
+          id: string
+          song_id: string | null
+          status: string
+          stream_count: number
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          album_name?: string | null
+          audio_url: string
+          cover_url?: string | null
+          created_at?: string
+          earnings_cents?: number
+          genre?: string | null
+          id?: string
+          song_id?: string | null
+          status?: string
+          stream_count?: number
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          album_name?: string | null
+          audio_url?: string
+          cover_url?: string | null
+          created_at?: string
+          earnings_cents?: number
+          genre?: string | null
+          id?: string
+          song_id?: string | null
+          status?: string
+          stream_count?: number
+          title?: string
+          updated_at?: string
           user_id?: string
         }
         Relationships: []
