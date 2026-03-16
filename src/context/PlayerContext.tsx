@@ -92,59 +92,77 @@ function loadYouTubeAPI(): Promise<void> {
 async function ensureSongInDB(song: Song): Promise<string | null> {
   try {
     const youtubeId = song.youtubeId || (song.id.startsWith('yt-') ? song.id.replace('yt-', '') : null);
-    
+    const jamendoId = song.id.startsWith('jamendo-') ? song.id.replace('jamendo-', '') : null;
+
     if (youtubeId) {
-      // Check by youtube_id
-      const { data: existing } = await supabase
-        .from('songs')
-        .select('id')
-        .eq('youtube_id', youtubeId)
-        .maybeSingle();
+      const { data: existing } = await supabase.from('songs').select('id').eq('youtube_id', youtubeId).maybeSingle();
       if (existing) return existing.id;
-
-      // Create artist
-      let artistId: string | null = null;
-      if (song.artist && song.artist !== 'Unknown Artist') {
-        const { data: existingArtist } = await supabase
-          .from('artists').select('id').ilike('name', song.artist).maybeSingle();
-        if (existingArtist) {
-          artistId = existingArtist.id;
-        } else {
-          const { data: newArtist } = await supabase
-            .from('artists').insert({ name: song.artist }).select('id').single();
-          if (newArtist) artistId = newArtist.id;
-        }
-      }
-
-      const { data: newSong, error } = await supabase
-        .from('songs')
-        .insert({
-          title: song.title,
-          youtube_id: youtubeId,
-          artist_id: artistId,
-          audio_url: song.audioUrl || `https://www.youtube.com/watch?v=${youtubeId}`,
-          album_art_url: song.albumArt,
-          duration_seconds: song.durationSeconds || 0,
-        })
-        .select('id')
-        .single();
-
-      if (error) {
-        if (error.code === '23505') {
-          const { data: retryFetch } = await supabase
-            .from('songs').select('id').eq('youtube_id', youtubeId).single();
-          return retryFetch?.id || null;
-        }
-        console.warn('ensureSongInDB insert error:', error.message);
-        return null;
-      }
-      return newSong?.id || null;
     }
 
-    // Non-YouTube song - check by ID directly
-    const { data: existing } = await supabase
-      .from('songs').select('id').eq('id', song.id).maybeSingle();
-    return existing?.id || null;
+    if (jamendoId) {
+      const { data: existing } = await supabase.from('songs').select('id').eq('jamendo_id', jamendoId).maybeSingle();
+      if (existing) return existing.id;
+    }
+
+    let artistId: string | null = null;
+    if (song.artist && song.artist !== 'Unknown Artist') {
+      const { data: existingArtist } = await supabase.from('artists').select('id').ilike('name', song.artist).maybeSingle();
+      if (existingArtist) artistId = existingArtist.id;
+      else {
+        const { data: newArtist } = await supabase.from('artists').insert({ name: song.artist }).select('id').single();
+        if (newArtist) artistId = newArtist.id;
+      }
+    }
+
+    let albumId: string | null = null;
+    if (song.album && song.album !== 'YouTube Music' && song.album !== 'Single') {
+      const query = supabase.from('albums').select('id').eq('title', song.album);
+      const { data: existingAlbum } = artistId
+        ? await query.eq('artist_id', artistId).maybeSingle()
+        : await query.maybeSingle();
+
+      if (existingAlbum) albumId = existingAlbum.id;
+      else {
+        const { data: newAlbum } = await supabase
+          .from('albums')
+          .insert({ title: song.album, artist_id: artistId, cover_art_url: song.albumArt || null, jamendo_id: jamendoId })
+          .select('id')
+          .single();
+        if (newAlbum) albumId = newAlbum.id;
+      }
+    }
+
+    const { data: newSong, error } = await supabase
+      .from('songs')
+      .insert({
+        title: song.title,
+        youtube_id: youtubeId,
+        jamendo_id: jamendoId,
+        artist_id: artistId,
+        album_id: albumId,
+        audio_url: song.audioUrl || (youtubeId ? `https://www.youtube.com/watch?v=${youtubeId}` : ''),
+        album_art_url: song.albumArt,
+        duration_seconds: song.durationSeconds || 0,
+      })
+      .select('id')
+      .single();
+
+    if (error) {
+      if (error.code === '23505') {
+        if (youtubeId) {
+          const { data: retryFetch } = await supabase.from('songs').select('id').eq('youtube_id', youtubeId).single();
+          return retryFetch?.id || null;
+        }
+        if (jamendoId) {
+          const { data: retryFetch } = await supabase.from('songs').select('id').eq('jamendo_id', jamendoId).single();
+          return retryFetch?.id || null;
+        }
+      }
+      console.warn('ensureSongInDB insert error:', error.message);
+      return null;
+    }
+
+    return newSong?.id || null;
   } catch (err) {
     console.warn('ensureSongInDB error:', err);
     return null;
@@ -651,25 +669,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
             if (histErr) console.warn('History tracking error:', histErr.message);
             else console.log('✅ Saved to history:', songSnapshot.title);
 
-            // Insert demo earnings (micro-reward for listening)
-            const earningsCents = Math.max(1, Math.round(playStartRef.current / 60)); // ~1 cent per minute
-            const { error: earnErr } = await supabase.from('earnings_log').insert({
-              user_id: userId,
-              amount_cents: earningsCents,
-              type: 'listen',
-              song_id: dbSongId,
-            });
-            if (earnErr) console.warn('Earnings tracking error:', earnErr.message);
-
-            // Update wallet balance
-            try {
-              const { data: w } = await supabase.from('user_wallets').select('balance_cents').eq('user_id', userId).maybeSingle();
-              if (w) {
-                await supabase.from('user_wallets').update({ balance_cents: w.balance_cents + earningsCents }).eq('user_id', userId);
-              } else {
-                await supabase.from('user_wallets').insert({ user_id: userId, balance_cents: earningsCents });
-              }
-            } catch { /* wallet update failed silently */ }
+            // Rewards, artist payouts, wallet updates, and public activity are now handled
+            // by the listening_history database trigger to keep frontend + backend in sync.
           } catch (err) {
             console.warn('History/earnings error:', err);
           }

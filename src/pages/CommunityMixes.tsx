@@ -1,9 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { Users, Music, TrendingUp, Sparkles, Clock, ChevronLeft, Play, Activity, Headphones } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
+import { Users, Music, TrendingUp, Sparkles, ChevronLeft, Play, Activity, Headphones } from 'lucide-react';
 
 interface PublicPlaylist {
   id: string;
@@ -13,10 +11,10 @@ interface PublicPlaylist {
   created_at: string;
   user_id: string;
   owner_username?: string;
-  song_count?: number;
 }
 
 interface RecentActivity {
+  id: string;
   username: string;
   songTitle: string;
   artistName: string;
@@ -41,45 +39,26 @@ export default function CommunityMixes() {
         .order('created_at', { ascending: false })
         .limit(50);
 
-      if (data) {
-        setPlaylists(data.map((p: any) => ({
-          ...p,
-          owner_username: p.profiles?.username || 'Unknown',
-        })));
-      }
+      setPlaylists((data || []).map((p: any) => ({ ...p, owner_username: p.profiles?.username || 'Unknown' })));
       setLoading(false);
     };
 
     const fetchActivity = async () => {
       setLoadingActivity(true);
-      try {
-        // Get recent listening history from all users (public activity)
-        const { data } = await supabase
-          .from('listening_history')
-          .select(`
-            played_at,
-            songs (
-              title,
-              album_art_url,
-              artists (name)
-            ),
-            profiles!listening_history_user_id_fkey (username)
-          `)
-          .order('played_at', { ascending: false })
-          .limit(20);
+      const { data } = await supabase
+        .from('activity_feed')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(20);
 
-        if (data) {
-          setActivityFeed(data.filter((d: any) => d.songs && d.profiles).map((d: any) => ({
-            username: d.profiles?.username || 'Someone',
-            songTitle: d.songs?.title || 'Unknown',
-            artistName: d.songs?.artists?.name || 'Unknown',
-            albumArt: d.songs?.album_art_url || '',
-            playedAt: d.played_at,
-          })));
-        }
-      } catch (err) {
-        console.warn('Activity feed error:', err);
-      }
+      setActivityFeed((data || []).map((item: any) => ({
+        id: item.id,
+        username: item.username || 'Listener',
+        songTitle: item.song_title,
+        artistName: item.artist_name || 'Unknown artist',
+        albumArt: item.album_art_url || '',
+        playedAt: item.created_at,
+      })));
       setLoadingActivity(false);
     };
 
@@ -101,10 +80,7 @@ export default function CommunityMixes() {
   };
 
   const PlaylistCard = ({ playlist }: { playlist: PublicPlaylist }) => (
-    <button
-      onClick={() => navigate(`/playlist/${playlist.id}`)}
-      className="min-w-[150px] max-w-[150px] flex-shrink-0 text-left group"
-    >
+    <button onClick={() => navigate(`/playlist/${playlist.id}`)} className="min-w-[150px] max-w-[150px] flex-shrink-0 text-left group">
       <div className="aspect-square rounded-2xl overflow-hidden mb-2 bg-muted relative">
         {playlist.cover_url ? (
           <img src={playlist.cover_url} alt={playlist.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
@@ -120,9 +96,7 @@ export default function CommunityMixes() {
         </div>
       </div>
       <p className="text-sm font-bold text-foreground truncate">{playlist.name}</p>
-      <p className="text-xs text-muted-foreground truncate mt-0.5">
-        By {playlist.owner_username}
-      </p>
+      <p className="text-xs text-muted-foreground truncate mt-0.5">By {playlist.owner_username}</p>
     </button>
   );
 
@@ -134,39 +108,26 @@ export default function CommunityMixes() {
         </button>
         <div>
           <h1 className="text-xl font-extrabold text-foreground">Community</h1>
-          <p className="text-xs text-muted-foreground">Discover public playlists & see what others are listening to</p>
+          <p className="text-xs text-muted-foreground">Discover public playlists & recent listening activity</p>
         </div>
       </div>
 
-      {/* Activity Feed */}
       <section className="py-4">
         <div className="flex items-center gap-2 px-5 mb-3">
           <Activity className="w-5 h-5 text-primary" />
           <h2 className="text-base font-bold">Live Activity</h2>
         </div>
         {loadingActivity ? (
-          <div className="flex items-center justify-center py-6">
-            <Headphones className="w-6 h-6 text-muted-foreground animate-pulse" />
-          </div>
+          <div className="flex items-center justify-center py-6"><Headphones className="w-6 h-6 text-muted-foreground animate-pulse" /></div>
         ) : activityFeed.length > 0 ? (
           <div className="space-y-1 px-5">
-            {activityFeed.slice(0, 8).map((item, i) => (
-              <div key={i} className="flex items-center gap-3 py-2.5 px-3 rounded-xl hover:bg-muted/40 transition-colors">
+            {activityFeed.slice(0, 8).map((item) => (
+              <div key={item.id} className="flex items-center gap-3 py-2.5 px-3 rounded-xl hover:bg-muted/40 transition-colors">
                 <div className="w-10 h-10 rounded-lg overflow-hidden bg-muted flex-shrink-0">
-                  {item.albumArt ? (
-                    <img src={item.albumArt} alt="" className="w-full h-full object-cover" />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center">
-                      <Music className="w-4 h-4 text-muted-foreground" />
-                    </div>
-                  )}
+                  {item.albumArt ? <img src={item.albumArt} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center"><Music className="w-4 h-4 text-muted-foreground" /></div>}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm text-foreground truncate">
-                    <span className="font-semibold">{item.username}</span>
-                    <span className="text-muted-foreground"> listened to </span>
-                    <span className="font-medium">{item.songTitle}</span>
-                  </p>
+                  <p className="text-sm text-foreground truncate"><span className="font-semibold">{item.username}</span><span className="text-muted-foreground"> played </span><span className="font-medium">{item.songTitle}</span></p>
                   <p className="text-[10px] text-muted-foreground">{item.artistName} • {formatTimeAgo(item.playedAt)}</p>
                 </div>
                 <Headphones className="w-4 h-4 text-muted-foreground flex-shrink-0" />
@@ -179,9 +140,7 @@ export default function CommunityMixes() {
       </section>
 
       {loading ? (
-        <div className="flex items-center justify-center py-20">
-          <Music className="w-8 h-8 text-muted-foreground animate-pulse" />
-        </div>
+        <div className="flex items-center justify-center py-20"><Music className="w-8 h-8 text-muted-foreground animate-pulse" /></div>
       ) : playlists.length === 0 ? (
         <div className="text-center py-20 px-5">
           <Users className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
@@ -190,54 +149,13 @@ export default function CommunityMixes() {
         </div>
       ) : (
         <>
-          {/* Trending */}
           <section className="py-4">
-            <div className="flex items-center gap-2 px-5 mb-3">
-              <TrendingUp className="w-5 h-5 text-primary" />
-              <h2 className="text-base font-bold">Trending Mixes</h2>
-            </div>
-            <div className="flex gap-3 overflow-x-auto scrollbar-hide px-5 pb-2">
-              {trending.map(p => <PlaylistCard key={`t-${p.id}`} playlist={p} />)}
-            </div>
+            <div className="flex items-center gap-2 px-5 mb-3"><TrendingUp className="w-5 h-5 text-primary" /><h2 className="text-base font-bold">Trending Mixes</h2></div>
+            <div className="flex gap-3 overflow-x-auto scrollbar-hide px-5 pb-2">{trending.map(p => <PlaylistCard key={`t-${p.id}`} playlist={p} />)}</div>
           </section>
-
-          {/* New */}
           <section className="py-4">
-            <div className="flex items-center gap-2 px-5 mb-3">
-              <Sparkles className="w-5 h-5 text-primary" />
-              <h2 className="text-base font-bold">New Community Playlists</h2>
-            </div>
-            <div className="flex gap-3 overflow-x-auto scrollbar-hide px-5 pb-2">
-              {newest.map(p => <PlaylistCard key={`n-${p.id}`} playlist={p} />)}
-            </div>
-          </section>
-
-          {/* All */}
-          <section className="px-5 py-4">
-            <h2 className="text-base font-bold mb-3">All Public Playlists</h2>
-            <div className="space-y-2">
-              {playlists.map(p => (
-                <button
-                  key={p.id}
-                  onClick={() => navigate(`/playlist/${p.id}`)}
-                  className="flex items-center gap-3 w-full p-3 rounded-2xl hover:bg-muted/50 transition-colors text-left"
-                >
-                  <div className="w-12 h-12 rounded-xl overflow-hidden bg-muted flex-shrink-0">
-                    {p.cover_url ? (
-                      <img src={p.cover_url} alt={p.name} className="w-full h-full object-cover" />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/30 to-accent/30">
-                        <Music className="w-5 h-5 text-muted-foreground" />
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-bold text-foreground truncate">{p.name}</p>
-                    <p className="text-xs text-muted-foreground truncate">By {p.owner_username} • {new Date(p.created_at).toLocaleDateString()}</p>
-                  </div>
-                </button>
-              ))}
-            </div>
+            <div className="flex items-center gap-2 px-5 mb-3"><Sparkles className="w-5 h-5 text-primary" /><h2 className="text-base font-bold">New Community Playlists</h2></div>
+            <div className="flex gap-3 overflow-x-auto scrollbar-hide px-5 pb-2">{newest.map(p => <PlaylistCard key={`n-${p.id}`} playlist={p} />)}</div>
           </section>
         </>
       )}

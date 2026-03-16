@@ -124,7 +124,16 @@ export default function Explore() {
   const handleClearSearch = () => { setSearchQuery(''); clearSearch(); };
 
   const handlePlayVideo = (video: any) => {
-    const song: Song = { id: `jamendo-${video.id}`, title: video.title, artist: video.channelTitle, album: 'Jamendo', duration: video.duration, albumArt: video.thumbnail, audioUrl: video.audioUrl };
+    const song: Song = {
+      id: `yt-${video.id}`,
+      title: video.title,
+      artist: video.channelTitle,
+      album: 'YouTube Music',
+      duration: video.duration,
+      albumArt: video.thumbnail,
+      youtubeId: video.id,
+      audioUrl: `https://www.youtube.com/watch?v=${video.id}`,
+    };
     playSong(song);
   };
 
@@ -139,7 +148,7 @@ export default function Explore() {
       if (tracks.length > 0) {
         const songs: Song[] = tracks.map(t => ({
           id: t.id, title: t.title, artist: t.artist, album: t.album,
-          duration: t.duration, albumArt: t.albumArt, audioUrl: t.audioUrl,
+          duration: t.duration, durationSeconds: t.durationSeconds, albumArt: t.albumArt, audioUrl: t.audioUrl,
         }));
         setQueue(songs);
         playSong(songs[0]);
