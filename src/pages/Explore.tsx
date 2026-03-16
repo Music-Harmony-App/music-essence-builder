@@ -148,7 +148,7 @@ export default function Explore() {
       if (tracks.length > 0) {
         const songs: Song[] = tracks.map(t => ({
           id: t.id, title: t.title, artist: t.artist, album: t.album,
-          duration: t.duration, albumArt: t.albumArt, audioUrl: t.audioUrl,
+          duration: t.duration, durationSeconds: t.durationSeconds, albumArt: t.albumArt, audioUrl: t.audioUrl,
         }));
         setQueue(songs);
         playSong(songs[0]);

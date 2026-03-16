@@ -669,25 +669,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
             if (histErr) console.warn('History tracking error:', histErr.message);
             else console.log('✅ Saved to history:', songSnapshot.title);
 
-            // Insert demo earnings (micro-reward for listening)
-            const earningsCents = Math.max(1, Math.round(playStartRef.current / 60)); // ~1 cent per minute
-            const { error: earnErr } = await supabase.from('earnings_log').insert({
-              user_id: userId,
-              amount_cents: earningsCents,
-              type: 'listen',
-              song_id: dbSongId,
-            });
-            if (earnErr) console.warn('Earnings tracking error:', earnErr.message);
-
-            // Update wallet balance
-            try {
-              const { data: w } = await supabase.from('user_wallets').select('balance_cents').eq('user_id', userId).maybeSingle();
-              if (w) {
-                await supabase.from('user_wallets').update({ balance_cents: w.balance_cents + earningsCents }).eq('user_id', userId);
-              } else {
-                await supabase.from('user_wallets').insert({ user_id: userId, balance_cents: earningsCents });
-              }
-            } catch { /* wallet update failed silently */ }
+            // Rewards, artist payouts, wallet updates, and public activity are now handled
+            // by the listening_history database trigger to keep frontend + backend in sync.
           } catch (err) {
             console.warn('History/earnings error:', err);
           }

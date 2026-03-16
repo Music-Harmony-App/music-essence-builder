@@ -35,26 +35,29 @@ export interface FormattedSong {
   plays?: string;
 }
 
+const BLOCKED_TERMS = [
+  'bollywood', 'punjabi', 'hindi', 'tamil', 'telugu', 'kollywood', 'tollywood', 'indian idol', 'desi',
+];
+
 function parseDuration(duration: string): { formatted: string; seconds: number } {
-  // Parse ISO 8601 duration (PT4M13S -> 4:13)
   const match = duration?.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
   if (!match) return { formatted: '0:00', seconds: 0 };
-  
+
   const hours = parseInt(match[1] || '0');
   const minutes = parseInt(match[2] || '0');
   const seconds = parseInt(match[3] || '0');
-  
   const totalSeconds = hours * 3600 + minutes * 60 + seconds;
-  
+
   if (hours > 0) {
-    return { 
+    return {
       formatted: `${hours}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`,
-      seconds: totalSeconds 
+      seconds: totalSeconds,
     };
   }
-  return { 
+
+  return {
     formatted: `${minutes}:${seconds.toString().padStart(2, '0')}`,
-    seconds: totalSeconds 
+    seconds: totalSeconds,
   };
 }
 
@@ -66,7 +69,6 @@ function formatViewCount(count: string): string {
   return count;
 }
 
-// Clean up song titles by removing common YouTube suffixes
 function cleanSongTitle(title: string): string {
   const patterns = [
     /\s*\(Official\s*(Music\s*)?Video\)/gi,
@@ -89,20 +91,13 @@ function cleanSongTitle(title: string): string {
     /\s*\[4K\]/gi,
     /\s*\|\s*Official\s*(Music\s*)?Video/gi,
     /\s*-\s*Official\s*(Music\s*)?Video/gi,
-    /\s*ft\.\s*/gi,
-    /\s*feat\.\s*/gi,
   ];
-  
+
   let cleaned = title;
-  for (const pattern of patterns) {
-    cleaned = cleaned.replace(pattern, ' ');
-  }
-  
-  // Clean up extra spaces
+  for (const pattern of patterns) cleaned = cleaned.replace(pattern, ' ');
   return cleaned.replace(/\s+/g, ' ').trim();
 }
 
-// Clean up artist name
 function cleanArtistName(channelTitle: string): string {
   return channelTitle
     .replace(/ - Topic$/, '')
@@ -111,10 +106,18 @@ function cleanArtistName(channelTitle: string): string {
     .trim();
 }
 
+function shouldKeepVideo(video: YouTubeVideo, originalQuery = ''): boolean {
+  const haystack = `${video.snippet.title} ${video.snippet.channelTitle}`.toLowerCase();
+  const query = originalQuery.toLowerCase();
+  const queryTargetsIndia = BLOCKED_TERMS.some(term => query.includes(term));
+  if (queryTargetsIndia) return true;
+  return !BLOCKED_TERMS.some(term => haystack.includes(term));
+}
+
 function formatVideo(video: YouTubeVideo): FormattedSong {
   const videoId = typeof video.id === 'string' ? video.id : (video.id as any)?.videoId || '';
   const duration = parseDuration(video.contentDetails?.duration || '');
-  
+
   return {
     id: `yt-${videoId}`,
     title: cleanSongTitle(video.snippet.title),
@@ -138,38 +141,39 @@ async function fetchYouTube(params: Record<string, string>): Promise<any> {
   }
 
   const data = await response.json();
-  if (data.error) {
-    throw new Error(data.error);
-  }
-
+  if (data.error) throw new Error(data.error);
   return data;
+}
+
+async function getVideoDetails(videoIds: string[]): Promise<YouTubeVideo[]> {
+  if (!videoIds.length) return [];
+  const details = await fetchYouTube({ endpoint: 'videos', videoId: videoIds.join(',') });
+  return details.items || [];
 }
 
 export async function searchTracks(query: string, limit = 20): Promise<FormattedSong[]> {
   try {
-    // Prioritize official music videos by appending keywords
     const enhancedQuery = query.toLowerCase().includes('official') || query.toLowerCase().includes('music video')
       ? query
-      : `${query} official audio`;
+      : `${query} official music video`;
 
     const data = await fetchYouTube({
       endpoint: 'search',
       q: enhancedQuery,
-      maxResults: limit.toString(),
+      maxResults: Math.max(limit * 2, 20).toString(),
+      regionCode: 'US',
+      relevanceLanguage: 'en',
     });
 
-    const videoIds = data.items?.map((item: any) => item.id.videoId).filter(Boolean).join(',');
-    if (!videoIds) {
+    const videoIds = (data.items || []).map((item: any) => item.id.videoId).filter(Boolean);
+    if (!videoIds.length) {
       const { getFallbackSearch } = await import('./fallbackData');
       return getFallbackSearch(query, limit);
     }
 
-    const details = await fetchYouTube({
-      endpoint: 'videos',
-      videoId: videoIds,
-    });
-
-    return details.items?.map(formatVideo) || [];
+    const detailed = await getVideoDetails(videoIds);
+    const filtered = detailed.filter(video => shouldKeepVideo(video, query)).map(formatVideo).filter(song => song.durationSeconds > 0);
+    return filtered.slice(0, limit);
   } catch {
     const { getFallbackSearch } = await import('./fallbackData');
     return getFallbackSearch(query, limit);
@@ -180,9 +184,14 @@ export async function getPopularTracks(limit = 20): Promise<FormattedSong[]> {
   try {
     const data = await fetchYouTube({
       endpoint: 'trending',
-      maxResults: limit.toString(),
+      maxResults: Math.max(limit * 2, 20).toString(),
+      regionCode: 'US',
+      relevanceLanguage: 'en',
     });
-    return data.items?.map(formatVideo) || [];
+
+    const videoIds = (data.items || []).map((item: any) => item.id?.videoId || item.id).filter(Boolean);
+    const detailed = await getVideoDetails(videoIds);
+    return detailed.filter(video => shouldKeepVideo(video)).map(formatVideo).slice(0, limit);
   } catch {
     const { getFallbackPopular } = await import('./fallbackData');
     return getFallbackPopular(limit);
@@ -190,20 +199,16 @@ export async function getPopularTracks(limit = 20): Promise<FormattedSong[]> {
 }
 
 export async function getTracksByTag(tag: string, limit = 20): Promise<FormattedSong[]> {
-  return searchTracks(tag + ' music', limit);
+  return searchTracks(`${tag} music`, limit);
 }
 
 export async function getNewReleases(limit = 20): Promise<FormattedSong[]> {
-  return searchTracks('new music 2026 official', limit);
+  return searchTracks('new english music 2026 official', limit);
 }
 
 export async function getTrackById(trackId: string): Promise<FormattedSong | null> {
   const youtubeId = trackId.replace('yt-', '');
-  const data = await fetchYouTube({
-    endpoint: 'videos',
-    videoId: youtubeId,
-  });
-
+  const data = await fetchYouTube({ endpoint: 'videos', videoId: youtubeId });
   if (!data.items?.length) return null;
   return formatVideo(data.items[0]);
 }

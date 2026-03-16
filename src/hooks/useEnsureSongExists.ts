@@ -3,7 +3,47 @@ import { supabase } from '@/integrations/supabase/client';
 import { Song } from '@/types/music';
 import { useAuth } from '@/context/AuthContext';
 
-// This hook ensures a song exists in the database before operations like liking or adding to playlist
+async function findOrCreateArtist(artistName: string | undefined) {
+  if (!artistName || artistName === 'Unknown Artist') return null;
+
+  const { data: existingArtist } = await supabase
+    .from('artists')
+    .select('id')
+    .ilike('name', artistName)
+    .maybeSingle();
+
+  if (existingArtist) return existingArtist.id;
+
+  const { data: newArtist, error } = await supabase
+    .from('artists')
+    .insert({ name: artistName })
+    .select('id')
+    .single();
+
+  if (error) return null;
+  return newArtist.id;
+}
+
+async function findOrCreateAlbum(albumTitle: string | undefined, artistId: string | null, coverArt?: string) {
+  if (!albumTitle || albumTitle === 'YouTube Music' || albumTitle === 'Single') return null;
+
+  const query = supabase.from('albums').select('id').eq('title', albumTitle);
+  const { data: existing } = artistId
+    ? await query.eq('artist_id', artistId).maybeSingle()
+    : await query.maybeSingle();
+
+  if (existing) return existing.id;
+
+  const { data: created, error } = await supabase
+    .from('albums')
+    .insert({ title: albumTitle, artist_id: artistId, cover_art_url: coverArt || null })
+    .select('id')
+    .single();
+
+  if (error) return null;
+  return created.id;
+}
+
 export function useEnsureSongExists() {
   const { user } = useAuth();
 
@@ -11,92 +51,46 @@ export function useEnsureSongExists() {
     mutationFn: async (song: Song): Promise<string> => {
       if (!user) throw new Error('Must be logged in');
 
-      // Check if song already exists by youtube_id
-      if (song.youtubeId || song.id.startsWith('yt-')) {
-        const youtubeId = song.youtubeId || song.id.replace('yt-', '');
-        
-        // Check if song exists
-        const { data: existing, error: selectError } = await supabase
-          .from('songs')
-          .select('id')
-          .eq('youtube_id', youtubeId)
-          .maybeSingle();
+      const youtubeId = song.youtubeId || (song.id.startsWith('yt-') ? song.id.replace('yt-', '') : null);
+      const jamendoId = song.id.startsWith('jamendo-') ? song.id.replace('jamendo-', '') : undefined;
 
-        if (selectError) throw selectError;
-        
-        if (existing) {
-          return existing.id;
-        }
-
-        // Song doesn't exist, create it
-        // First, try to find or create the artist
-        let artistId: string | null = null;
-        if (song.artist && song.artist !== 'Unknown Artist') {
-          const { data: existingArtist } = await supabase
-            .from('artists')
-            .select('id')
-            .ilike('name', song.artist)
-            .maybeSingle();
-
-          if (existingArtist) {
-            artistId = existingArtist.id;
-          } else {
-            const { data: newArtist, error: artistError } = await supabase
-              .from('artists')
-              .insert({ name: song.artist })
-              .select('id')
-              .single();
-            
-            if (!artistError && newArtist) {
-              artistId = newArtist.id;
-            }
-          }
-        }
-
-        // Create the song
-        const { data: newSong, error: insertError } = await supabase
-          .from('songs')
-          .insert({
-            title: song.title,
-            youtube_id: youtubeId,
-            artist_id: artistId,
-            audio_url: song.audioUrl || `https://www.youtube.com/watch?v=${youtubeId}`,
-            album_art_url: song.albumArt,
-            duration_seconds: song.durationSeconds || 0,
-          })
-          .select('id')
-          .single();
-
-        if (insertError) {
-          // If insert fails due to duplicate, try to fetch again
-          if (insertError.code === '23505') {
-            const { data: retryFetch } = await supabase
-              .from('songs')
-              .select('id')
-              .eq('youtube_id', youtubeId)
-              .single();
-            
-            if (retryFetch) return retryFetch.id;
-          }
-          throw insertError;
-        }
-
-        return newSong.id;
+      if (youtubeId) {
+        const { data: existing } = await supabase.from('songs').select('id').eq('youtube_id', youtubeId).maybeSingle();
+        if (existing) return existing.id;
       }
 
-      // If it's not a YouTube song, check if it exists by ID
-      const { data: existing } = await supabase
+      if (jamendoId) {
+        const { data: existing } = await supabase.from('songs').select('id').eq('jamendo_id', jamendoId).maybeSingle();
+        if (existing) return existing.id;
+      }
+
+      const artistId = await findOrCreateArtist(song.artist);
+      const albumId = await findOrCreateAlbum(song.album, artistId, song.albumArt);
+
+      const { data: created, error } = await supabase
         .from('songs')
+        .insert({
+          title: song.title,
+          artist_id: artistId,
+          album_id: albumId,
+          youtube_id: youtubeId || null,
+          jamendo_id: jamendoId || null,
+          audio_url: song.audioUrl || (youtubeId ? `https://www.youtube.com/watch?v=${youtubeId}` : ''),
+          album_art_url: song.albumArt || null,
+          duration_seconds: song.durationSeconds || 0,
+        })
         .select('id')
-        .eq('id', song.id)
-        .maybeSingle();
+        .single();
 
-      if (existing) {
-        return existing.id;
+      if (error?.code === '23505') {
+        const field = youtubeId ? 'youtube_id' : 'jamendo_id';
+        const value = youtubeId || jamendoId;
+        const { data: retry } = await supabase.from('songs').select('id').eq(field as 'youtube_id', value as string).single();
+        return retry.id;
       }
 
-      // For non-YouTube songs, we can't create them
-      throw new Error('Song not found in database');
+      if (error) throw error;
+      return created.id;
     },
   });
 }
