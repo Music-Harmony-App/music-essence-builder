@@ -37,6 +37,7 @@ import AdminDashboard from "./pages/AdminDashboard";
 import Earnings from "./pages/Earnings";
 import ArtistPortal from "./pages/ArtistPortal";
 import Reels from "./pages/Reels";
+import Albums from "./pages/Albums";
 
 const queryClient = new QueryClient();
 
