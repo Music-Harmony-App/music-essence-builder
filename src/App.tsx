@@ -37,6 +37,7 @@ import AdminDashboard from "./pages/AdminDashboard";
 import Earnings from "./pages/Earnings";
 import ArtistPortal from "./pages/ArtistPortal";
 import Reels from "./pages/Reels";
+import Albums from "./pages/Albums";
 
 const queryClient = new QueryClient();
 
@@ -73,6 +74,7 @@ const App = () => (
                       <Route path="/earnings" element={<Earnings />} />
                       <Route path="/artist-portal" element={<ArtistPortal />} />
                       <Route path="/reels" element={<Reels />} />
+                      <Route path="/albums" element={<Albums />} />
                       <Route path="/terms" element={<Terms />} />
                       <Route path="/privacy" element={<Privacy />} />
                       <Route path="*" element={<NotFound />} />

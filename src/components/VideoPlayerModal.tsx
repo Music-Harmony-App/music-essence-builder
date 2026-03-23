@@ -24,12 +24,21 @@ export function VideoPlayerModal() {
     return () => { if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current); };
   }, [isVideoMode, isPlaying, showControls]);
 
-  // Listen for fullscreen change
   useEffect(() => {
     const handleFSChange = () => setIsFullscreen(!!document.fullscreenElement);
     document.addEventListener('fullscreenchange', handleFSChange);
     return () => document.removeEventListener('fullscreenchange', handleFSChange);
   }, []);
+
+  // ESC key to close
+  useEffect(() => {
+    if (!isVideoMode) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') handleClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isVideoMode]);
 
   const handleInteraction = () => setShowControls(true);
 
@@ -111,9 +120,9 @@ export function VideoPlayerModal() {
 
       {/* Overlay controls */}
       <div className={`absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/40 transition-opacity duration-300 ${showControls ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
-        {/* Top bar */}
+        {/* Top bar with prominent close buttons */}
         <div className="absolute top-0 left-0 right-0 p-4 flex items-center justify-between safe-area-top">
-          <button onClick={handleClose} className="p-2.5 rounded-full bg-black/40 hover:bg-black/60 transition-colors active:scale-95">
+          <button onClick={handleClose} className="p-3 rounded-full bg-black/50 hover:bg-black/70 transition-colors active:scale-95">
             <Minimize2 className="w-5 h-5 text-white" />
           </button>
           <div className="text-center flex-1 mx-4">
@@ -121,15 +130,15 @@ export function VideoPlayerModal() {
             <p className="text-white/70 text-xs truncate">{currentSong.artist}</p>
           </div>
           <div className="flex items-center gap-2">
-            <button onClick={toggleFullscreen} className="p-2.5 rounded-full bg-black/40 hover:bg-black/60 transition-colors active:scale-95">
+            <button onClick={toggleFullscreen} className="p-2.5 rounded-full bg-black/50 hover:bg-black/70 transition-colors active:scale-95">
               <Maximize2 className="w-5 h-5 text-white" />
             </button>
             {isYouTubeTrack && (
-              <a href={`https://www.youtube.com/watch?v=${youtubeId}`} target="_blank" rel="noopener noreferrer" className="p-2.5 rounded-full bg-black/40 hover:bg-black/60 transition-colors">
+              <a href={`https://www.youtube.com/watch?v=${youtubeId}`} target="_blank" rel="noopener noreferrer" className="p-2.5 rounded-full bg-black/50 hover:bg-black/70 transition-colors">
                 <ExternalLink className="w-5 h-5 text-white" />
               </a>
             )}
-            <button onClick={handleClose} className="p-2.5 rounded-full bg-black/40 hover:bg-black/60 transition-colors active:scale-95">
+            <button onClick={handleClose} className="p-3 rounded-full bg-red-500/80 hover:bg-red-500 transition-colors active:scale-95">
               <X className="w-5 h-5 text-white" />
             </button>
           </div>
@@ -157,15 +166,20 @@ export function VideoPlayerModal() {
             <Slider value={[progress]} onValueChange={handleSeek} max={100} step={0.1} className="flex-1" />
             <span className="text-white/70 text-xs w-10">{formatTime(duration)}</span>
           </div>
-          <div className="flex items-center gap-3">
-            <button onClick={toggleMute} className="p-2 rounded-full hover:bg-white/10 transition-colors">
-              {isMuted || volume === 0 ? <VolumeX className="w-5 h-5 text-white" /> : <Volume2 className="w-5 h-5 text-white" />}
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <button onClick={toggleMute} className="p-2 rounded-full hover:bg-white/10 transition-colors">
+                {isMuted || volume === 0 ? <VolumeX className="w-5 h-5 text-white" /> : <Volume2 className="w-5 h-5 text-white" />}
+              </button>
+              <Slider
+                value={[isMuted ? 0 : volume]}
+                onValueChange={(value) => { setVolume(value[0]); setIsMuted(value[0] === 0); }}
+                max={100} step={1} className="w-24"
+              />
+            </div>
+            <button onClick={handleClose} className="px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-colors active:scale-95">
+              Exit Video
             </button>
-            <Slider
-              value={[isMuted ? 0 : volume]}
-              onValueChange={(value) => { setVolume(value[0]); setIsMuted(value[0] === 0); }}
-              max={100} step={1} className="w-24"
-            />
           </div>
         </div>
       </div>
