@@ -74,6 +74,7 @@ const App = () => (
                       <Route path="/earnings" element={<Earnings />} />
                       <Route path="/artist-portal" element={<ArtistPortal />} />
                       <Route path="/reels" element={<Reels />} />
+                      <Route path="/albums" element={<Albums />} />
                       <Route path="/terms" element={<Terms />} />
                       <Route path="/privacy" element={<Privacy />} />
                       <Route path="*" element={<NotFound />} />
