@@ -36,7 +36,10 @@ export interface FormattedSong {
 }
 
 const BLOCKED_TERMS = [
-  'bollywood', 'punjabi', 'hindi', 'tamil', 'telugu', 'kollywood', 'tollywood', 'indian idol', 'desi',
+  'bollywood', 'punjabi', 'hindi', 'tamil', 'telugu', 'kollywood', 'tollywood',
+  'indian idol', 'desi', 'bhojpuri', 'naat', 'qawwali', 'ghazal',
+  'zee music', 't-series', 'saregama', 'tips official', 'yrf',
+  'speed records', 'desi music factory',
 ];
 
 function parseDuration(duration: string): { formatted: string; seconds: number } {

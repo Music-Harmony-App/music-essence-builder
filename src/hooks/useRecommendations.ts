@@ -6,7 +6,15 @@ import { searchTracks } from '@/services/youtubeApi';
 import { getCombinedPopular } from '@/services/combinedMusicApi';
 import { FormattedSong } from '@/services/youtubeApi';
 
-const EXCLUDED_ARTIST_TERMS = ['t-series', 'zee music', 'saregama', 'sony music india', 'tips official'];
+const EXCLUDED_ARTIST_TERMS = [
+  't-series', 'zee music', 'saregama', 'sony music india', 'tips official',
+  'yrf', 'speed records', 'desi music factory', 'gaana', 'wynk',
+];
+
+const BLOCKED_TITLE_TERMS = [
+  'bollywood', 'punjabi mix', 'hindi', 'tamil', 'telugu', 'bhojpuri',
+  'tollywood', 'kollywood', 'desi', 'naat', 'qawwali', 'ghazal',
+];
 
 export function useRecommendations(limit = 20) {
   const { user } = useAuth();
