@@ -46,7 +46,9 @@ export function useRecommendations(limit = 20) {
         for (const song of result.value) {
           if (seenIds.has(song.id)) continue;
           const artist = song.artist.toLowerCase();
+          const title = song.title.toLowerCase();
           if (EXCLUDED_ARTIST_TERMS.some(term => artist.includes(term))) continue;
+          if (BLOCKED_TITLE_TERMS.some(term => title.includes(term))) continue;
           seenIds.add(song.id);
           songs.push(song);
         }

@@ -185,16 +185,25 @@ export async function searchTracks(query: string, limit = 20): Promise<Formatted
 
 export async function getPopularTracks(limit = 20): Promise<FormattedSong[]> {
   try {
+    // Use curated English-language queries instead of generic trending
+    const queries = ['top hits 2025 2026 popular', 'billboard hot 100 hits', 'pop hits english official'];
+    const query = queries[Math.floor(Math.random() * queries.length)];
+
     const data = await fetchYouTube({
-      endpoint: 'trending',
+      endpoint: 'search',
+      q: query,
       maxResults: Math.max(limit * 2, 20).toString(),
       regionCode: 'US',
       relevanceLanguage: 'en',
     });
 
     const videoIds = (data.items || []).map((item: any) => item.id?.videoId || item.id).filter(Boolean);
+    if (!videoIds.length) {
+      const { getFallbackPopular } = await import('./fallbackData');
+      return getFallbackPopular(limit);
+    }
     const detailed = await getVideoDetails(videoIds);
-    return detailed.filter(video => shouldKeepVideo(video)).map(formatVideo).slice(0, limit);
+    return detailed.filter(video => shouldKeepVideo(video)).map(formatVideo).filter(s => s.durationSeconds > 0).slice(0, limit);
   } catch {
     const { getFallbackPopular } = await import('./fallbackData');
     return getFallbackPopular(limit);
