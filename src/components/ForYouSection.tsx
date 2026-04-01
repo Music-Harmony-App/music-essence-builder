@@ -1,46 +1,13 @@
 import { useRecommendations } from '@/hooks/useRecommendations';
 import { usePlayer } from '@/context/PlayerContext';
-import { Play, Pause, Sparkles, ChevronRight } from 'lucide-react';
+import { Play, Pause, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Song } from '@/types/music';
 import { Skeleton } from '@/components/ui/skeleton';
 
-function ForYouCard({ song, onClick }: { song: Song; onClick: () => void }) {
-  const { currentSong, isPlaying } = usePlayer();
-  const isCurrentSong = currentSong?.id === song.id;
-
-  return (
-    <button onClick={onClick} className="flex items-center gap-3 w-full text-left py-2 transition-colors rounded-xl hover:bg-muted/40 active:bg-muted/60 px-2">
-      <div className="relative w-14 h-14 flex-shrink-0 rounded-xl overflow-hidden bg-muted shadow-sm">
-        <img src={song.albumArt} alt={song.title} className="w-full h-full object-cover" loading="lazy" />
-        {isCurrentSong && isPlaying && (
-          <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
-            <div className="flex items-end gap-0.5 h-4">
-              <div className="w-0.5 bg-primary-foreground animate-equalizer rounded-full" style={{ animationDelay: '0ms' }} />
-              <div className="w-0.5 bg-primary-foreground animate-equalizer rounded-full" style={{ animationDelay: '150ms' }} />
-              <div className="w-0.5 bg-primary-foreground animate-equalizer rounded-full" style={{ animationDelay: '300ms' }} />
-            </div>
-          </div>
-        )}
-      </div>
-      <div className="flex-1 min-w-0">
-        <p className={cn("text-sm font-semibold truncate", isCurrentSong ? "text-primary" : "text-foreground")}>{song.title}</p>
-        <p className="text-xs text-muted-foreground truncate">{song.artist}</p>
-      </div>
-      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-        {isCurrentSong && isPlaying ? (
-          <Pause className="w-3.5 h-3.5 text-primary" fill="currentColor" />
-        ) : (
-          <Play className="w-3.5 h-3.5 text-primary ml-0.5" fill="currentColor" />
-        )}
-      </div>
-    </button>
-  );
-}
-
 export function ForYouSection() {
-  const { data: recommendations, isLoading } = useRecommendations(12);
-  const { playSong, setQueue } = usePlayer();
+  const { data: recommendations, isLoading } = useRecommendations(10);
+  const { playSong, setQueue, currentSong, isPlaying } = usePlayer();
 
   const songs: Song[] = recommendations?.map((s: any) => ({
     id: s.id, title: s.title, artist: s.artist, album: s.album || 'Single',
@@ -49,23 +16,17 @@ export function ForYouSection() {
 
   if (isLoading) {
     return (
-      <section className="py-3">
-        <div className="flex items-center gap-2 px-4 mb-3">
-          <Sparkles className="w-5 h-5 text-primary" />
-          <h2 className="text-lg font-extrabold text-foreground">For You</h2>
+      <section className="pt-4 pb-1">
+        <div className="flex items-center gap-1.5 px-4 mb-2">
+          <Sparkles className="w-4 h-4 text-primary" />
+          <h2 className="text-base font-bold text-foreground">For You</h2>
         </div>
-        <div className="flex gap-4 overflow-x-auto scrollbar-hide px-4 pb-2">
-          {[0, 1].map(page => (
-            <div key={page} className="min-w-[calc(100vw-48px)] space-y-1">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="flex items-center gap-3 py-2 px-2">
-                  <Skeleton className="w-14 h-14 rounded-xl" />
-                  <div className="flex-1 space-y-1.5">
-                    <Skeleton className="h-4 w-3/4" />
-                    <Skeleton className="h-3 w-1/2" />
-                  </div>
-                </div>
-              ))}
+        <div className="flex gap-3 overflow-x-auto scrollbar-hide px-4 pb-2">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="min-w-[130px]">
+              <Skeleton className="aspect-square rounded-xl mb-1.5" />
+              <Skeleton className="h-3 w-3/4" />
+              <Skeleton className="h-2.5 w-1/2 mt-1" />
             </div>
           ))}
         </div>
@@ -73,59 +34,37 @@ export function ForYouSection() {
     );
   }
 
-  if (songs.length === 0) return null;
+  if (!songs.length) return null;
 
-  // Group into pages of 4
-  const pages: Song[][] = [];
-  for (let i = 0; i < songs.length; i += 4) {
-    pages.push(songs.slice(i, i + 4));
-  }
-
-  const handlePlay = (song: Song) => {
-    setQueue(songs);
-    playSong(song);
-  };
-
-  const handlePlayAll = () => {
-    if (songs.length > 0) {
-      setQueue(songs);
-      playSong(songs[0]);
-    }
-  };
+  const handlePlay = (song: Song) => { setQueue(songs); playSong(song); };
 
   return (
-    <section className="py-3">
+    <section className="pt-4 pb-1">
       <div className="flex items-center justify-between px-4 mb-2">
-        <div className="flex items-center gap-2">
-          <Sparkles className="w-5 h-5 text-primary" />
-          <h2 className="text-lg font-extrabold text-foreground">For You</h2>
+        <div className="flex items-center gap-1.5">
+          <Sparkles className="w-4 h-4 text-primary" />
+          <h2 className="text-base font-bold text-foreground">For You</h2>
         </div>
-        <button
-          onClick={handlePlayAll}
-          className="px-4 py-1.5 rounded-full bg-primary/10 text-xs font-bold text-primary hover:bg-primary/20 transition-all active:scale-95"
-        >
-          Play all
-        </button>
       </div>
-
-      <div className="flex gap-4 overflow-x-auto scrollbar-hide px-4 pb-2 snap-x snap-mandatory">
-        {pages.map((page, pageIdx) => (
-          <div key={pageIdx} className="min-w-[calc(100vw-48px)] snap-start">
-            {page.map((song) => (
-              <ForYouCard key={song.id} song={song} onClick={() => handlePlay(song)} />
-            ))}
-          </div>
-        ))}
+      <div className="flex gap-3 overflow-x-auto scrollbar-hide px-4 pb-2">
+        {songs.map((song) => {
+          const active = currentSong?.id === song.id;
+          return (
+            <button key={song.id} onClick={() => handlePlay(song)} className="min-w-[130px] max-w-[130px] flex-shrink-0 group text-left">
+              <div className="relative aspect-square rounded-xl overflow-hidden mb-1.5 bg-muted">
+                <img src={song.albumArt} alt={song.title} className="w-full h-full object-cover" loading="lazy" />
+                <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-full bg-primary/90 flex items-center justify-center">
+                    {active && isPlaying ? <Pause className="w-4 h-4 text-primary-foreground" fill="currentColor" /> : <Play className="w-4 h-4 text-primary-foreground ml-0.5" fill="currentColor" />}
+                  </div>
+                </div>
+              </div>
+              <p className={cn("text-xs font-semibold truncate", active ? "text-primary" : "text-foreground")}>{song.title}</p>
+              <p className="text-[10px] text-muted-foreground truncate">{song.artist}</p>
+            </button>
+          );
+        })}
       </div>
-
-      {/* Page indicators */}
-      {pages.length > 1 && (
-        <div className="flex items-center justify-center gap-1.5 mt-2">
-          {pages.map((_, i) => (
-            <div key={i} className={cn("w-1.5 h-1.5 rounded-full transition-colors", i === 0 ? "bg-primary" : "bg-muted-foreground/30")} />
-          ))}
-        </div>
-      )}
     </section>
   );
 }
