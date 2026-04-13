@@ -128,7 +128,7 @@ export default function Reels() {
 
   if (loading) {
     return (
-      <div className="fixed inset-0 z-30 bg-black flex items-center justify-center" style={{ bottom: '66px' }}>
+     <div className="fixed inset-0 z-30 bg-black flex items-center justify-center" style={{ bottom: '56px' }}>
         <div className="flex flex-col items-center gap-3">
           <Loader2 className="w-8 h-8 text-white animate-spin" />
           <p className="text-white/60 text-sm">Loading reels...</p>
@@ -139,7 +139,7 @@ export default function Reels() {
 
   if (!currentReel) {
     return (
-      <div className="fixed inset-0 z-30 bg-black flex items-center justify-center" style={{ bottom: '66px' }}>
+      <div className="fixed inset-0 z-30 bg-black flex items-center justify-center" style={{ bottom: '56px' }}>
         <div className="text-center">
           <p className="text-white text-lg font-bold mb-2">No reels available</p>
           <button onClick={handleClose} className="px-6 py-2 rounded-full bg-primary text-primary-foreground font-semibold">Go Back</button>
