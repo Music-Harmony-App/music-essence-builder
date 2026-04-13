@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Heart, Share2, Plus, Volume2, VolumeX, Play, Pause, Loader2, ChevronUp, ChevronDown } from 'lucide-react';
+import { Heart, Share2, Plus, Play, Pause, Loader2 } from 'lucide-react';
 import { usePlayer, Song } from '@/context/PlayerContext';
 import { useAuth } from '@/context/AuthContext';
 import { useLikedSongs, useLikeSong, useUnlikeSong } from '@/hooks/useLikedSongs';
