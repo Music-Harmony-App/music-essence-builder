@@ -1,101 +1,36 @@
 
 
-## VibeStream Homepage Redesign & Bug Fix Plan
+## VibeStream Complete UI/UX Overhaul
 
-### Problem Summary
+### Problems Identified
 
-The homepage is cluttered with 13+ sections, promotional banners, and repetitive content. Indian songs still dominate trending. The layout doesn't resemble YouTube Music or Spotify — it looks like a marketing page, not a music app.
+1. **Homepage is broken** — Quick Picks show only skeleton loaders (data not loading or rendering), most sections are empty, Mood Mixes are at the top with nothing below
+2. **Design feels amateur** — generic cards, no visual hierarchy, no immersive feel, doesn't resemble YouTube Music or Spotify
+3. **Albums page shows individual songs**, not real album collections with tracklists
+4. **Library page is over-engineered** — too many dropdowns, view modes, and options cluttering a simple screen
+5. **Reels page uses album art thumbnails** instead of feeling like a real short-form video experience
+6. **Font and spacing** need refinement for a native mobile app feel
 
-### What Changes
+### Plan
 
-**1. Complete Homepage Redesign (Home.tsx)**
+#### 1. Fix Homepage — Make It Actually Work and Look Premium
 
-Strip the homepage down to a clean YouTube Music / Spotify-inspired layout:
+**Rewrite `src/pages/Home.tsx`** with a YouTube Music-inspired layout:
 
-```text
-┌─────────────────────────────┐
-│ VibeStream    🔔 🔍 [avatar]│  ← Clean header
-├─────────────────────────────┤
-│ [Energize] [Relax] [Focus]  │  ← Mood chips (keep)
-├─────────────────────────────┤
-│ ┌──────┐ ┌──────┐           │
-│ │ 🎵   │ │ 🎵   │           │  ← Quick Picks: 2-col grid
-│ │ Song │ │ Song │           │    (like YT Music top section)
-│ ├──────┤ ├──────┤           │
-│ │ 🎵   │ │ 🎵   │           │
-│ │ Song │ │ Song │           │
-│ └──────┘ └──────┘           │
-├─────────────────────────────┤
-│ ▶ For You                   │
-│ [card] [card] [card] →      │  ← Horizontal scroll cards
-├─────────────────────────────┤
-│ Recently Played             │
-│ 1. Song row                 │  ← Vertical list (5 items)
-│ 2. Song row                 │
-│ 3. Song row                 │
-├─────────────────────────────┤
-│ Trending Now                │
-│ [card] [card] [card] →      │  ← Horizontal album-art cards
-├─────────────────────────────┤
-│ Your Playlists              │
-│ [card] [card] [card] →      │  ← Horizontal
-├─────────────────────────────┤
-│ New Releases                │
-│ 1. Song row                 │  ← Vertical list
-│ 2. Song row                 │
-├─────────────────────────────┤
-│ Artists for You             │
-│ (○) (○) (○) (○) →          │  ← Circular avatars, horizontal
-├─────────────────────────────┤
-│ Mood Mixes                  │
-│ [gradient] [gradient] →     │  ← Horizontal mood cards
-└─────────────────────────────┘
-```
+- **Header**: Simplified — just "VibeStream" logo + search icon + avatar. Remove bell icon
+- **Quick Picks**: Fix the data loading issue (the `isLoading` check gates rendering but `filteredSongs` may be empty even when loaded). Show a 2-column grid of compact rows (album art + title + artist) — 6 items max
+- **For You**: Large horizontal scroll cards (160px wide) with rounded corners and subtle shadow
+- **Recently Played**: Compact vertical list, max 4 items
+- **Trending**: Horizontal scroll, different card size from For You (wider, landscape ratio like YouTube Music)
+- **Mood Mixes**: Move below trending, use gradient cards with subtle text
+- **Remove**: Mood filter chips from the top (they add clutter and don't match YT Music/Spotify). Keep mood as a section instead
+- **Add loading fallback**: When no data loads, show a retry button instead of empty space
 
-Key changes:
-- Remove the Earnings/Artist Portal/Albums Hub banner section entirely from the homepage (move to Library/Profile)
-- Remove duplicate sections (Top Picks duplicates Quick Picks, Explore More duplicates nav)
-- Remove "Music Channels" hero banner, "Daily Discover" mixes, "Community & Social" cards
-- Add a **2-column compact grid** at the top (like YouTube Music's "Listen again" section) — small rounded-rect cards with thumbnail + title + artist
-- Alternate between horizontal carousels and vertical lists naturally
-- Reduce total sections from 13 to ~7-8
+**Key fix**: The homepage appears empty because `usePopularSongs` / `useRecommendations` may be failing silently. Add proper error states and ensure the `filteredSongs` array has a fallback.
 
-**2. Fix Indian Song Recommendations**
+#### 2. Redesign Albums Page — Real Album Collections
 
-- In `useRecommendations.ts` and `youtubeApi.ts`: strengthen the blocked terms filter
-- Add post-fetch filtering that checks song titles and artist names against a blocklist of common non-English terms
-- Ensure `regionCode: 'US'` and `relevanceLanguage: 'en'` are enforced on every YouTube API call
-- Add seed queries like "top hits 2024", "billboard hot 100", "pop hits" instead of generic "popular music"
+**Rewrite `src/pages/Albums.tsx`**:
 
-**3. Fix Albums = Real Music Albums**
-
-- Update `/albums` page to show actual album collections (not a search page)
-- Use YouTube search for "full album 2024", "new album release" to populate featured albums
-- Display as large album art cards with artist name and track count
-- Tapping an album navigates to `/album/:id` which shows the tracklist
-
-**4. Clean UI/UX Polish**
-
-- Remove the `ForYouSection` component's horizontal paging layout — replace with a simple horizontal scroll of square cards (like Spotify's "Made for You")
-- Make the Quick Picks top grid use compact rows: small thumbnail (48px) + song title + artist, arranged in a 2-column grid
-- Remove all emoji icons from section headers (💰, 🎵, 📀, etc.)
-- Remove `BugReportButton`, `PersonalMixes`, and `MusicTunerDialog` from homepage (move to settings/profile)
-- Ensure consistent spacing: 16px horizontal padding, 12px between sections
-
-### Files to Modify
-
-| File | Change |
-|------|--------|
-| `src/pages/Home.tsx` | Complete rewrite — clean YT Music layout |
-| `src/components/ForYouSection.tsx` | Simplify to horizontal card scroll |
-| `src/hooks/useRecommendations.ts` | Stronger English-content filtering |
-| `src/services/youtubeApi.ts` | Better search queries, stricter region/language |
-| `src/pages/Albums.tsx` | Real album discovery, not search |
-
-### Technical Notes
-
-- The 2-column Quick Picks grid uses `grid grid-cols-2 gap-2` with compact 56px-height rows (thumbnail + text side by side) — exactly like YouTube Music's "Listen again" section
-- Horizontal carousels use `overflow-x-auto snap-x snap-mandatory` with `min-w-[140px]` cards
-- Vertical lists use the existing `CompactSongRow` component
-- No new dependencies needed
-
+- Fetch curated album queries: "top albums 2025", "best new albums", "classic albums"
+- Group results
