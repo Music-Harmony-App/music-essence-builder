@@ -158,107 +158,88 @@ export default function Reels() {
     <>
       <div
         className="fixed inset-0 z-30 bg-black select-none overflow-hidden"
-        style={{ bottom: '66px' }}
+        style={{ bottom: '56px' }}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
         onWheel={(e) => Math.abs(e.deltaY) > 30 && goToReel(e.deltaY > 0 ? 'up' : 'down')}
       >
-        {/* Background blur */}
-        <div className="absolute inset-0">
-          <img src={currentReel.albumArt} alt="" className="w-full h-full object-cover blur-3xl opacity-30 scale-125" />
-          <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/50 to-black/80" />
+        {/* Progress bar */}
+        <div className="absolute top-0 left-0 right-0 z-20 safe-area-top">
+          <div className="h-[2px] bg-white/10 mx-4 mt-3 rounded-full overflow-hidden">
+            <div className="h-full bg-white/70 rounded-full transition-all duration-300" style={{ width: `${((currentIndex + 1) / reels.length) * 100}%` }} />
+          </div>
         </div>
 
-        {/* Main content with slide animation */}
-        <div
-          className={cn(
-            "absolute inset-0 flex items-center justify-center transition-transform duration-300",
-            slideDirection === 'up' && "animate-slide-up",
-            slideDirection === 'down' && "animate-slide-down",
-          )}
-        >
-          {/* Album art / video thumbnail */}
-          <div className="relative w-72 h-72 rounded-3xl overflow-hidden shadow-2xl">
+        {/* Background */}
+        <div className="absolute inset-0">
+          <img src={currentReel.albumArt} alt="" className="w-full h-full object-cover blur-3xl opacity-25 scale-150" />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/30 to-black/70" />
+        </div>
+
+        {/* Center artwork */}
+        <div className={cn(
+          "absolute inset-0 flex items-center justify-center transition-all duration-300",
+          slideDirection === 'up' && "animate-slide-up",
+          slideDirection === 'down' && "animate-slide-down",
+        )}>
+          <div className="relative w-[280px] h-[280px] rounded-2xl overflow-hidden" style={{ boxShadow: '0 20px 60px rgba(0,0,0,0.5)' }}>
             <img src={currentReel.albumArt} alt={currentReel.title} className="w-full h-full object-cover" />
-            <button
-              onClick={() => { hapticPress(); togglePlay(); }}
-              className="absolute inset-0 flex items-center justify-center bg-black/10 active:bg-black/30 transition-colors"
-            >
+            <button onClick={() => { hapticPress(); togglePlay(); }}
+              className="absolute inset-0 flex items-center justify-center">
               {!isPlaying && (
-                <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center">
+                <div className="w-16 h-16 rounded-full bg-white/15 backdrop-blur-sm flex items-center justify-center">
                   <Play className="w-8 h-8 text-white ml-1" fill="white" />
                 </div>
               )}
             </button>
-
-            {/* Playing indicator */}
             {isPlaying && (
-              <div className="absolute bottom-3 left-3 flex items-end gap-0.5 h-4">
-                {Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className="w-1 bg-white rounded-full animate-equalizer" style={{ animationDelay: `${i * 100}ms` }} />
+              <div className="absolute bottom-3 left-3 flex items-end gap-[3px] h-4">
+                {[0,1,2,3].map(i => (
+                  <div key={i} className="w-[3px] bg-white rounded-full animate-equalizer" style={{ animationDelay: `${i * 100}ms` }} />
                 ))}
               </div>
             )}
           </div>
         </div>
 
-        {/* Right side actions */}
-        <div className="absolute right-4 bottom-32 flex flex-col items-center gap-5 z-10">
+        {/* Right actions */}
+        <div className="absolute right-3 bottom-28 flex flex-col items-center gap-5 z-10">
           <button onClick={handleLike} className="flex flex-col items-center gap-1">
-            <div className={cn('w-12 h-12 rounded-full flex items-center justify-center backdrop-blur-md transition-all', isCurrentLiked ? 'bg-primary/80' : 'bg-white/10')}>
-              <Heart className={cn('w-6 h-6', isCurrentLiked ? 'text-white fill-white' : 'text-white')} />
+            <div className={cn('w-11 h-11 rounded-full flex items-center justify-center', isCurrentLiked ? 'bg-primary' : 'bg-white/10 backdrop-blur-sm')}>
+              <Heart className={cn('w-5 h-5', isCurrentLiked ? 'text-white fill-white' : 'text-white')} />
             </div>
-            <span className="text-[10px] text-white/80 font-medium">Like</span>
+            <span className="text-[10px] text-white/70 font-medium">Like</span>
           </button>
           <button onClick={() => setShowSave(true)} className="flex flex-col items-center gap-1">
-            <div className="w-12 h-12 rounded-full bg-white/10 backdrop-blur-md flex items-center justify-center">
-              <Plus className="w-6 h-6 text-white" />
+            <div className="w-11 h-11 rounded-full bg-white/10 backdrop-blur-sm flex items-center justify-center">
+              <Plus className="w-5 h-5 text-white" />
             </div>
-            <span className="text-[10px] text-white/80 font-medium">Save</span>
+            <span className="text-[10px] text-white/70 font-medium">Save</span>
           </button>
           <button onClick={handleShare} className="flex flex-col items-center gap-1">
-            <div className="w-12 h-12 rounded-full bg-white/10 backdrop-blur-md flex items-center justify-center">
-              <Share2 className="w-6 h-6 text-white" />
+            <div className="w-11 h-11 rounded-full bg-white/10 backdrop-blur-sm flex items-center justify-center">
+              <Share2 className="w-5 h-5 text-white" />
             </div>
-            <span className="text-[10px] text-white/80 font-medium">Share</span>
-          </button>
-          <button onClick={() => setIsMuted(!isMuted)} className="flex flex-col items-center gap-1">
-            <div className="w-12 h-12 rounded-full bg-white/10 backdrop-blur-md flex items-center justify-center">
-              {isMuted ? <VolumeX className="w-6 h-6 text-white" /> : <Volume2 className="w-6 h-6 text-white" />}
-            </div>
-            <span className="text-[10px] text-white/80 font-medium">{isMuted ? 'Unmute' : 'Mute'}</span>
+            <span className="text-[10px] text-white/70 font-medium">Share</span>
           </button>
         </div>
 
-        {/* Song info (bottom) */}
-        <div className="absolute bottom-6 left-4 right-20 z-10">
-          <h3 className="text-white text-lg font-bold leading-tight line-clamp-2">{currentReel.title}</h3>
-          <p className="text-white/70 text-sm mt-1">{currentReel.artist}</p>
-          <div className="flex items-center gap-2 mt-2">
-            <span className="text-white/50 text-xs">{currentReel.duration}</span>
-            {currentReel.plays && <span className="text-white/50 text-xs">• {currentReel.plays} views</span>}
-          </div>
+        {/* Song info */}
+        <div className="absolute bottom-5 left-4 right-16 z-10">
+          <h3 className="text-white text-base font-bold leading-tight line-clamp-2">{currentReel.title}</h3>
+          <p className="text-white/60 text-sm mt-1">{currentReel.artist}</p>
+          <span className="text-white/40 text-xs mt-1 inline-block">{currentReel.duration}</span>
         </div>
 
-        {/* Top bar */}
+        {/* Close button */}
         <div className="absolute top-0 left-0 right-0 z-10 safe-area-top">
-          <div className="flex items-center justify-between px-4 py-4">
-            <button onClick={handleClose} className="w-10 h-10 rounded-full bg-white/10 backdrop-blur-md flex items-center justify-center active:scale-95 transition-transform">
-              <span className="text-white text-lg font-bold">✕</span>
+          <div className="flex items-center justify-between px-4 pt-5">
+            <button onClick={handleClose} className="w-9 h-9 rounded-full bg-white/10 backdrop-blur-sm flex items-center justify-center active:scale-95">
+              <span className="text-white text-base font-bold">✕</span>
             </button>
-            <p className="text-white text-sm font-bold">Reels</p>
-            <div className="w-10 text-center">
-              <span className="text-white/50 text-xs font-medium">{currentIndex + 1}/{reels.length}</span>
-            </div>
+            <p className="text-white/80 text-xs font-semibold">{currentIndex + 1} / {reels.length}</p>
+            <div className="w-9" />
           </div>
-        </div>
-
-        {/* Swipe hint arrows */}
-        <div className="absolute left-1/2 -translate-x-1/2 top-20 z-10 flex flex-col items-center gap-1 opacity-30">
-          {currentIndex > 0 && <ChevronUp className="w-5 h-5 text-white animate-bounce" />}
-        </div>
-        <div className="absolute left-1/2 -translate-x-1/2 bottom-2 z-10 flex flex-col items-center gap-1 opacity-30">
-          {currentIndex < reels.length - 1 && <ChevronDown className="w-5 h-5 text-white animate-bounce" />}
         </div>
       </div>
       <AddToPlaylistModal isOpen={showSave} onClose={() => setShowSave(false)} song={currentSongForSave} />
