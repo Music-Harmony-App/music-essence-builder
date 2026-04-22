@@ -1,4 +1,4 @@
-import { Play, Pause, Loader2, SkipForward, Heart } from 'lucide-react';
+import { Play, Pause, Loader2, Heart } from 'lucide-react';
 import { useState, useRef, useCallback } from 'react';
 import { usePlayer } from '@/context/PlayerContext';
 import { useAuth } from '@/context/AuthContext';
@@ -8,119 +8,174 @@ import { hapticPress, hapticSuccess } from '@/utils/haptics';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
-const PLACEHOLDER_IMAGE = 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=100&h=100&fit=crop';
+const PLACEHOLDER = 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=120&h=120&fit=crop';
 
+/**
+ * VibeStream Persistent Player Bar (mobile spec).
+ * - Sits ABOVE BottomNav (which is 70px tall).
+ * - 72px tall, glass background, mini progress line on top.
+ * - Album art rotates while playing (20s linear infinite).
+ * - Tap surface (excluding play/like) → expand full player.
+ */
 export function MiniPlayer() {
-  const { 
-    currentSong, isPlaying, isLoading, playerError, togglePlay, expandPlayer, progress, nextSong, prevSong,
+  const {
+    currentSong, isPlaying, isLoading, playerError,
+    togglePlay, expandPlayer, progress,
+    nextSong, prevSong,
   } = usePlayer();
-  
+
   const { user } = useAuth();
   const { data: likedSongs } = useLikedSongs();
-  const likeSongMutation = useLikeSong();
-  const unlikeSongMutation = useUnlikeSong();
+  const likeMutation = useLikeSong();
+  const unlikeMutation = useUnlikeSong();
   const ensureSongMutation = useEnsureSongExists();
-  
+
   const touchStartX = useRef<number>(0);
   const touchStartY = useRef<number>(0);
   const [swipeOffset, setSwipeOffset] = useState(0);
   const [isSwiping, setIsSwiping] = useState(false);
+  const [pop, setPop] = useState(false);
 
-  const songYoutubeId = currentSong?.youtubeId || (currentSong?.id.startsWith('yt-') ? currentSong.id.replace('yt-', '') : null);
-  const isLiked = currentSong && likedSongs?.some(ls => {
+  const songYoutubeId =
+    currentSong?.youtubeId ||
+    (currentSong?.id.startsWith('yt-') ? currentSong.id.replace('yt-', '') : null);
+
+  const isLiked = !!(currentSong && likedSongs?.some(ls => {
     if (ls.song_id === currentSong.id) return true;
     if (songYoutubeId && ls.songs) return (ls.songs as any).youtube_id === songYoutubeId;
     return false;
-  });
+  }));
 
-  const handleDoubleTap = useCallback(async () => {
+  const handleLikeToggle = useCallback(async () => {
     if (!user || !currentSong) { toast.error('Sign in to like songs'); return; }
     try {
       hapticSuccess();
+      setPop(true);
+      setTimeout(() => setPop(false), 260);
       const dbSongId = await ensureSongMutation.mutateAsync(currentSong);
-      if (isLiked) { unlikeSongMutation.mutate(dbSongId); toast.success('Removed from liked songs'); }
-      else { likeSongMutation.mutate(dbSongId); toast.success('Added to liked songs'); }
+      if (isLiked) { unlikeMutation.mutate(dbSongId); }
+      else { likeMutation.mutate(dbSongId); }
     } catch { toast.error('Failed to update'); }
-  }, [user, currentSong, isLiked, ensureSongMutation, likeSongMutation, unlikeSongMutation]);
+  }, [user, currentSong, isLiked, ensureSongMutation, likeMutation, unlikeMutation]);
 
-  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+  const onTouchStart = useCallback((e: React.TouchEvent) => {
     touchStartX.current = e.touches[0].clientX;
     touchStartY.current = e.touches[0].clientY;
     setIsSwiping(true);
   }, []);
-
-  const handleTouchMove = useCallback((e: React.TouchEvent) => {
+  const onTouchMove = useCallback((e: React.TouchEvent) => {
     if (!isSwiping) return;
-    const deltaX = e.touches[0].clientX - touchStartX.current;
-    const deltaY = Math.abs(e.touches[0].clientY - touchStartY.current);
-    if (deltaY > 30) { setIsSwiping(false); setSwipeOffset(0); return; }
-    setSwipeOffset(deltaX);
+    const dx = e.touches[0].clientX - touchStartX.current;
+    const dy = Math.abs(e.touches[0].clientY - touchStartY.current);
+    if (dy > 30) { setIsSwiping(false); setSwipeOffset(0); return; }
+    setSwipeOffset(dx);
   }, [isSwiping]);
-
-  const handleTouchEnd = useCallback(() => {
+  const onTouchEnd = useCallback(() => {
     if (!isSwiping) return;
-    if (swipeOffset > 80) { hapticPress(); prevSong(); }
+    if (swipeOffset > 80)  { hapticPress(); prevSong(); }
     else if (swipeOffset < -80) { hapticPress(); nextSong(); }
     setSwipeOffset(0);
     setIsSwiping(false);
   }, [swipeOffset, isSwiping, nextSong, prevSong]);
 
   if (!currentSong) return null;
-
-  const albumArt = currentSong.albumArt || PLACEHOLDER_IMAGE;
+  const albumArt = currentSong.albumArt || PLACEHOLDER;
 
   return (
-    <div className="fixed bottom-[70px] left-0 right-0 z-30 px-3 pb-1">
-      <div 
-        className="bg-card rounded-2xl overflow-hidden border border-border/50"
+    <div
+      className="fixed left-0 right-0 z-[90] px-2"
+      style={{
+        bottom: 'calc(70px + env(safe-area-inset-bottom, 0))',
+      }}
+    >
+      <div
+        className="relative max-w-2xl mx-auto rounded-2xl overflow-hidden glass-card"
         style={{
-          transform: `translateX(${swipeOffset * 0.3}px)`,
+          transform: `translateX(${swipeOffset * 0.25}px)`,
           transition: isSwiping ? 'none' : 'transform 0.3s ease-out',
-          boxShadow: '0 -2px 16px hsla(0, 0%, 0%, 0.06), 0 2px 8px hsla(0, 0%, 0%, 0.04)',
+          boxShadow: 'var(--shadow-player)',
         }}
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
+        onTouchStart={onTouchStart}
+        onTouchMove={onTouchMove}
+        onTouchEnd={onTouchEnd}
       >
-        {/* Progress bar */}
-        <div className="h-[2px] bg-border">
-          <div className="h-full bg-primary rounded-full transition-all duration-300" style={{ width: `${progress}%` }} />
+        {/* Mini progress line (top) */}
+        <div className="absolute top-0 left-0 right-0 h-[2px] bg-white/10">
+          <div
+            className="h-full bg-primary"
+            style={{ width: `${Math.max(0, Math.min(100, progress))}%`, transition: 'width 200ms linear' }}
+          />
         </div>
-        
-        <div 
-          className="flex items-center gap-3 px-3 py-2.5"
-          onClick={(e) => { if ((e.target as HTMLElement).closest('button')) return; expandPlayer(); }}
+
+        <button
+          type="button"
+          aria-label="Open now playing"
+          onClick={(e) => {
+            if ((e.target as HTMLElement).closest('[data-noexpand]')) return;
+            expandPlayer();
+          }}
+          className="w-full flex items-center gap-3 pl-2 pr-2 py-2 text-left"
         >
-          <div className="relative w-11 h-11 flex-shrink-0 rounded-xl overflow-hidden shadow-sm" onDoubleClick={handleDoubleTap}>
-            <img src={albumArt} alt={currentSong.title} className="w-full h-full object-cover"
-              onError={(e) => { (e.target as HTMLImageElement).src = PLACEHOLDER_IMAGE; }} />
+          {/* Rotating album art */}
+          <div
+            className={cn(
+              'w-14 h-14 flex-shrink-0 rounded-full overflow-hidden bg-bg-card',
+              'animate-spin-art', isPlaying ? '' : 'is-paused'
+            )}
+            style={{ boxShadow: 'inset 0 0 0 2px hsla(0,0%,100%,0.06)' }}
+          >
+            <img
+              src={albumArt}
+              alt=""
+              className="w-full h-full object-cover"
+              onError={(e) => { (e.target as HTMLImageElement).src = PLACEHOLDER; }}
+              draggable={false}
+            />
           </div>
 
+          {/* Song info */}
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-bold text-foreground truncate">{currentSong.title}</p>
-            <p className="text-xs text-muted-foreground truncate">
-              {playerError ? <span className="text-destructive">Playback error</span> : currentSong.artist}
+            <p className="text-sm font-semibold text-text-primary truncate leading-tight">
+              {currentSong.title}
+            </p>
+            <p className="text-xs text-text-secondary truncate mt-0.5">
+              {playerError
+                ? <span className="text-destructive">Playback error</span>
+                : currentSong.artist}
             </p>
           </div>
 
-          {/* Like button */}
+          {/* Like */}
           <button
-            onClick={(e) => { e.stopPropagation(); handleDoubleTap(); }}
-            className={cn("p-1.5 rounded-full transition-colors", isLiked ? "text-primary" : "text-muted-foreground")}
+            data-noexpand
+            type="button"
+            onClick={(e) => { e.stopPropagation(); handleLikeToggle(); }}
+            aria-label={isLiked ? 'Unlike' : 'Like'}
+            className={cn(
+              'w-9 h-9 rounded-full flex items-center justify-center transition-colors press',
+              isLiked ? 'text-primary' : 'text-text-secondary'
+            )}
           >
-            <Heart className={cn("w-4 h-4", isLiked && "fill-current")} />
+            <Heart className={cn('w-[18px] h-[18px]', isLiked && 'fill-current', pop && 'animate-heart-pop')} />
           </button>
 
-          {/* Play/Pause */}
+          {/* Play / Pause */}
           <button
+            data-noexpand
+            type="button"
             onClick={(e) => { e.stopPropagation(); hapticPress(); togglePlay(); }}
             disabled={isLoading}
-            className="w-10 h-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center disabled:opacity-50 active:scale-95 transition-all"
-            style={{ boxShadow: '0 4px 12px hsla(351, 100%, 59%, 0.3)' }}
+            aria-label={isPlaying ? 'Pause' : 'Play'}
+            className="w-11 h-11 rounded-full bg-primary text-primary-foreground flex items-center justify-center disabled:opacity-50 press"
+            style={{ boxShadow: 'var(--shadow-button)' }}
           >
-            {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : isPlaying ? <Pause className="w-4 h-4" fill="currentColor" /> : <Play className="w-4 h-4 ml-0.5" fill="currentColor" />}
+            {isLoading
+              ? <Loader2 className="w-5 h-5 animate-spin" />
+              : isPlaying
+                ? <Pause className="w-5 h-5" fill="currentColor" />
+                : <Play className="w-5 h-5 ml-0.5" fill="currentColor" />}
           </button>
-        </div>
+        </button>
       </div>
     </div>
   );
