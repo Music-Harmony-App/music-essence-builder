@@ -116,38 +116,42 @@ export default function Albums() {
   return (
     <div className="min-h-screen bg-background pb-36">
       {/* Header */}
-      <div className="px-4 pt-3 pb-1 safe-area-top">
+      <div className="px-5 pt-5 pb-2 safe-area-top">
         <div className="flex items-center gap-3">
-          <button onClick={() => navigate(-1)} className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-muted active:scale-95">
+          <button
+            onClick={() => navigate(-1)}
+            className="w-10 h-10 rounded-full flex items-center justify-center hover:bg-muted press"
+          >
             <ArrowLeft className="w-5 h-5 text-foreground" />
           </button>
-          <h1 className="text-[22px] font-extrabold text-foreground tracking-tight">Albums</h1>
+          <div className="min-w-0">
+            <p className="section-eyebrow">DISCOVER</p>
+            <h1 className="section-title">Albums</h1>
+          </div>
         </div>
       </div>
 
       {/* Search */}
-      <div className="px-4 py-2">
+      <div className="px-5 py-3">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
             type="text" placeholder="Search albums..."
             value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9 h-10 bg-muted/50 border-0 rounded-xl text-sm"
+            className="pl-10 h-11 bg-muted/50 border-0 rounded-2xl text-sm"
           />
         </div>
       </div>
 
       {/* Genre chips */}
       {!showSearch && (
-        <div className="flex gap-2 overflow-x-auto scrollbar-hide px-4 py-1.5">
+        <div className="flex gap-2 overflow-x-auto scrollbar-hide px-5 py-2">
           {GENRE_FILTERS.map((genre) => (
-            <button key={genre} onClick={() => setActiveGenre(genre)}
-              className={cn(
-                "px-4 py-1.5 rounded-full text-[13px] font-medium whitespace-nowrap flex-shrink-0 transition-all border",
-                activeGenre === genre
-                  ? "bg-foreground text-background border-foreground"
-                  : "bg-transparent border-border text-foreground"
-              )}>
+            <button
+              key={genre}
+              onClick={() => setActiveGenre(genre)}
+              className={cn('chip flex-shrink-0', activeGenre === genre && 'chip-active')}
+            >
               {genre}
             </button>
           ))}
