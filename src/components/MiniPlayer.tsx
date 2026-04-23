@@ -89,7 +89,7 @@ export function MiniPlayer() {
       }}
     >
       <div
-        className="relative max-w-2xl mx-auto rounded-2xl overflow-hidden glass-card"
+        className="relative max-w-2xl mx-auto rounded-2xl overflow-hidden player-float"
         style={{
           transform: `translateX(${swipeOffset * 0.25}px)`,
           transition: isSwiping ? 'none' : 'transform 0.3s ease-out',
