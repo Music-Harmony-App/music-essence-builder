@@ -199,11 +199,11 @@ export default function SearchPage() {
   const isLoading = debouncedQuery ? isSearching : isLoadingPopular;
 
   const filters = [
-    { id: 'all', label: 'Videos' },
+    { id: 'all', label: 'All' },
     { id: 'songs', label: 'Songs' },
     { id: 'artists', label: 'Artists' },
     { id: 'albums', label: 'Albums' },
-    { id: 'community', label: 'Community' },
+    { id: 'community', label: 'Trending' },
   ];
 
   return (
@@ -216,31 +216,29 @@ export default function SearchPage() {
     >
       <div className="min-h-screen bg-background pb-40">
         {/* Sticky Header */}
-        <div className="sticky top-0 z-20 bg-background/95 backdrop-blur-xl safe-area-top">
-          <div className="flex items-center gap-2 px-3 py-2">
+        <div className="sticky top-0 z-20 bg-background/90 backdrop-blur-xl safe-area-top">
+          <div className="flex items-center gap-2 px-4 pt-3 pb-2">
             <Button variant="ghost" size="icon" onClick={() => { hapticPress(); navigate(-1); }} className="shrink-0 rounded-full h-10 w-10">
               <ArrowLeft className="w-5 h-5" />
             </Button>
             <form onSubmit={handleSearch} className="flex-1 relative">
+              <Search className="w-4 h-4 text-muted-foreground absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
               <Input
                 ref={inputRef}
                 type="text"
-                placeholder="Search songs, artists..."
+                placeholder="What do you want to hear?"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                className="pl-4 pr-16 h-10 bg-muted border-0 rounded-full text-sm"
+                className="pl-11 pr-14 h-11 bg-card border-white/5 rounded-full text-sm focus-visible:ring-primary/40"
               />
               <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-0.5">
                 {query && (
-                  <Button type="button" variant="ghost" size="icon" className="h-7 w-7 rounded-full"
+                  <Button type="button" variant="ghost" size="icon" className="h-8 w-8 rounded-full"
                     onClick={() => { hapticPress(); setQuery(''); setDebouncedQuery(''); inputRef.current?.focus(); }}>
                     <X className="w-4 h-4" />
                   </Button>
                 )}
                 <VoiceSearchButton onResult={(text) => { setQuery(text); setDebouncedQuery(text); saveSearch(text); }} />
-                <Button type="button" variant="ghost" size="icon" className="h-8 w-8 rounded-full">
-                  <AudioLines className="w-4 h-4 text-muted-foreground" />
-                </Button>
               </div>
             </form>
           </div>

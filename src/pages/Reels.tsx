@@ -12,8 +12,12 @@ import { toast } from 'sonner';
 import { hapticPress, hapticSuccess } from '@/utils/haptics';
 
 const REEL_QUERIES = [
-  'official music video 2025', 'trending music video', 'new music video official',
-  'viral music 2025', 'top hits music video', 'best music video shorts',
+  'official music video 2025 global',
+  'trending pop music video worldwide',
+  'new pop hits music video',
+  'top global hits music video',
+  'viral pop music 2025',
+  'best english music video 2025',
 ];
 
 export default function Reels() {

@@ -107,39 +107,46 @@ export default function AlbumPage() {
   );
 
   return (
-    <div className="min-h-screen bg-background pb-[200px]">
+    <div className="min-h-screen bg-background pb-[200px] relative">
+      {/* Hero gradient backdrop using album art */}
+      <div className="absolute inset-x-0 top-0 h-[420px] overflow-hidden pointer-events-none">
+        <img src={album.coverArt} alt="" className="w-full h-full object-cover blur-3xl opacity-40 scale-150" />
+        <div className="absolute inset-0 bg-gradient-to-b from-background/40 via-background/70 to-background" />
+      </div>
+
       {/* Header */}
-      <div className="flex items-center justify-between px-5 py-4 safe-area-top">
-        <button onClick={() => navigate(-1)} className="p-2 -ml-2 rounded-full hover:bg-muted"><ArrowLeft className="w-5 h-5" /></button>
-        <button className="p-2 -mr-2 rounded-full hover:bg-muted"><MoreVertical className="w-5 h-5" /></button>
+      <div className="relative flex items-center justify-between px-5 py-4 safe-area-top">
+        <button onClick={() => navigate(-1)} className="w-10 h-10 -ml-2 rounded-full hover:bg-white/5 flex items-center justify-center"><ArrowLeft className="w-5 h-5" /></button>
+        <button className="w-10 h-10 -mr-2 rounded-full hover:bg-white/5 flex items-center justify-center"><MoreVertical className="w-5 h-5" /></button>
       </div>
 
       {/* Album Cover & Info */}
-      <div className="flex flex-col items-center px-5 pb-6">
+      <div className="relative flex flex-col items-center px-5 pb-6">
         <img
           src={album.coverArt}
           alt={album.title}
-          className="w-48 h-48 rounded-2xl object-cover mb-5"
-          style={{ boxShadow: '0 12px 32px hsla(0, 0%, 0%, 0.15)' }}
+          className="w-52 h-52 rounded-2xl object-cover mb-5"
+          style={{ boxShadow: '0 24px 60px rgba(0,0,0,0.55), 0 0 32px hsla(258, 90%, 66%, 0.25)' }}
         />
-        <h1 className="text-xl font-extrabold text-center leading-tight">{album.title}</h1>
-        <p className="text-muted-foreground text-sm mt-1">{album.artist}</p>
-        {album.releaseDate && <p className="text-muted-foreground text-xs mt-0.5">{new Date(album.releaseDate).getFullYear()}</p>}
+        <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground mb-1.5 font-semibold">Album</p>
+        <h1 className="font-display text-2xl font-extrabold text-center leading-tight tracking-tight">{album.title}</h1>
+        <p className="text-muted-foreground text-sm mt-1.5">{album.artist}</p>
+        {album.releaseDate && <p className="text-muted-foreground text-xs mt-0.5">{new Date(album.releaseDate).getFullYear()} · {album.trackCount} songs</p>}
       </div>
 
       {/* Action Buttons — Play & Shuffle */}
-      <div className="flex items-center justify-center gap-3 px-5 mb-4">
+      <div className="relative flex items-center justify-center gap-3 px-5 mb-4">
         <button
           onClick={handlePlayAll}
-          className="flex items-center gap-2 px-8 py-3 rounded-full bg-primary text-primary-foreground font-bold text-sm"
-          style={{ boxShadow: '0 6px 20px hsla(351, 100%, 59%, 0.35)' }}
+          className="flex items-center gap-2 px-8 py-3.5 rounded-full bg-primary text-primary-foreground font-bold text-sm press"
+          style={{ boxShadow: 'var(--shadow-button)' }}
         >
           <Play className="w-5 h-5" fill="currentColor" />
           Play
         </button>
         <button
           onClick={handleShuffle}
-          className="flex items-center gap-2 px-8 py-3 rounded-full bg-card border border-border text-foreground font-bold text-sm"
+          className="flex items-center gap-2 px-8 py-3.5 rounded-full bg-card border border-white/10 text-foreground font-bold text-sm press"
         >
           <Shuffle className="w-5 h-5" />
           Shuffle
@@ -167,7 +174,7 @@ export default function AlbumPage() {
       </div>
 
       {/* Track List */}
-      <div className="px-4">
+      <div className="relative px-3">
         {album.tracks.map((track, index) => {
           const isCurrentTrack = currentSong?.id === track.id;
           return (
@@ -176,17 +183,18 @@ export default function AlbumPage() {
               onClick={() => handlePlayTrack(track)}
               className={cn(
                 "flex items-center gap-3 w-full p-3 rounded-xl transition-colors text-left",
-                isCurrentTrack ? "bg-primary/5" : "hover:bg-muted/50"
+                isCurrentTrack ? "bg-primary/10" : "hover:bg-white/5"
               )}
             >
-              <span className={cn("w-6 text-center text-sm font-semibold", isCurrentTrack ? "text-primary" : "text-muted-foreground")}>
-                {isCurrentTrack && isPlaying ? '▶' : index + 1}
+              <span className={cn("w-6 text-center text-xs font-mono font-semibold", isCurrentTrack ? "text-primary" : "text-muted-foreground")}>
+                {isCurrentTrack && isPlaying ? '♪' : (index + 1).toString().padStart(2, '0')}
               </span>
               <div className="flex-1 min-w-0">
                 <p className={cn("font-semibold text-sm truncate", isCurrentTrack && "text-primary")}>{track.title}</p>
                 <p className="text-xs text-muted-foreground truncate">{track.artist}</p>
               </div>
-              <button className="p-1.5 rounded-full hover:bg-muted" onClick={(e) => e.stopPropagation()}>
+              <span className="text-[11px] font-mono text-muted-foreground">{track.duration}</span>
+              <button className="p-1.5 rounded-full hover:bg-white/10" onClick={(e) => e.stopPropagation()}>
                 <MoreVertical className="w-4 h-4 text-muted-foreground" />
               </button>
             </button>

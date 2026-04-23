@@ -11,7 +11,7 @@ import { searchTracks as searchTracksJamendo } from '@/services/jamendoApi';
 import { useQuery } from '@tanstack/react-query';
 import {
   Search, ChevronRight, Play, Pause, MoreVertical, DollarSign,
-  Sparkles, Clock, Headphones, Music, Plus,
+  Sparkles, Clock, Headphones, Music, Plus, User as UserIcon,
 } from 'lucide-react';
 import { Song } from '@/types/music';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -258,13 +258,17 @@ export default function Home() {
                 <Search className="w-[22px] h-[22px] text-text-primary" />
               </button>
               <button
-                onClick={() => navigate('/profile')}
+                onClick={() => navigate(user ? '/profile' : '/auth')}
                 aria-label="Profile"
-                className="w-9 h-9 rounded-full bg-bg-card flex items-center justify-center overflow-hidden press"
+                className="w-9 h-9 rounded-full bg-card flex items-center justify-center overflow-hidden press"
               >
-                <span className="text-sm font-bold text-text-secondary">
-                  {user?.email?.charAt(0).toUpperCase() || 'G'}
-                </span>
+                {user?.email ? (
+                  <span className="text-sm font-bold text-muted-foreground">
+                    {user.email.charAt(0).toUpperCase()}
+                  </span>
+                ) : (
+                  <UserIcon className="w-4 h-4 text-muted-foreground" />
+                )}
               </button>
             </div>
           </div>
