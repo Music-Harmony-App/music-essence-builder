@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { ChevronLeft, Music2, Search } from 'lucide-react';
+import { ChevronLeft, Music2, Search, User as UserIcon } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { hapticPress } from '@/utils/haptics';
 import { cn } from '@/lib/utils';
@@ -28,8 +28,8 @@ export function Header({
   const navigate = useNavigate();
 
   const getUserInitial = () => {
-    if (!user) return 'G';
-    return user.email?.charAt(0).toUpperCase() || 'U';
+    // Signed-in users get their initial; signed-out users get a user icon (no confusing letter).
+    return user?.email?.charAt(0).toUpperCase() || null;
   };
 
   return (
@@ -80,7 +80,7 @@ export function Header({
               <Avatar className="w-8 h-8 ring-2 ring-border">
                 <AvatarImage src={undefined} />
                 <AvatarFallback className="bg-muted text-muted-foreground text-xs font-bold">
-                  {getUserInitial()}
+                  {getUserInitial() ?? <UserIcon className="w-4 h-4" />}
                 </AvatarFallback>
               </Avatar>
             </button>
