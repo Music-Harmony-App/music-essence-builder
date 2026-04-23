@@ -32,7 +32,7 @@ export function BottomNav() {
       role="navigation"
       aria-label="Primary"
     >
-      <div className="flex items-stretch justify-around h-[70px] max-w-2xl mx-auto safe-area-bottom">
+      <div className="flex items-stretch justify-around h-[70px] max-w-2xl mx-auto safe-area-bottom px-2">
         {navItems.map((item) => {
           const active = isActivePath(location.pathname, item.path);
           const Icon = item.icon;
@@ -43,29 +43,21 @@ export function BottomNav() {
               to={item.path}
               onClick={() => hapticPress()}
               aria-current={active ? 'page' : undefined}
-              className="relative flex flex-col items-center justify-center gap-1 flex-1 touch-manipulation press"
+              className="relative flex flex-col items-center justify-center gap-[3px] flex-1 touch-manipulation press"
             >
-              {/* Active indicator pill */}
-              {active && (
-                <span
-                  aria-hidden
-                  className="absolute top-0 h-[3px] w-8 rounded-b-full bg-primary"
-                  style={{ boxShadow: 'var(--shadow-accent)' }}
-                />
-              )}
               <Icon
                 className={cn(
                   'transition-all duration-200',
-                  active ? 'text-primary scale-110' : 'text-text-muted'
+                  active ? 'text-text-primary' : 'text-text-muted'
                 )}
-                size={22}
-                strokeWidth={active ? 2.4 : 2}
+                size={24}
+                strokeWidth={active ? 2.2 : 1.8}
                 fill={active ? 'currentColor' : 'none'}
               />
               <span
                 className={cn(
-                  'text-[11px] font-medium transition-colors',
-                  active ? 'text-primary' : 'text-text-muted'
+                  'text-[10px] font-semibold transition-colors tracking-tight',
+                  active ? 'text-text-primary' : 'text-text-muted'
                 )}
               >
                 {item.label}
