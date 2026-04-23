@@ -7,7 +7,7 @@ import { useListeningHistory } from '@/hooks/useListeningHistory';
 import { useUserEarnings } from '@/hooks/useEarnings';
 import { useAuth } from '@/context/AuthContext';
 import { usePlayer } from '@/context/PlayerContext';
-import { searchTracksJamendo } from '@/services/jamendoApi';
+import { searchTracks as searchTracksJamendo } from '@/services/jamendoApi';
 import { useQuery } from '@tanstack/react-query';
 import {
   Search, ChevronRight, Play, Pause, MoreVertical, DollarSign,
