@@ -341,4 +341,47 @@
         transparent 60%),
       hsl(var(--background));
   }
+
+  /* ── YouTube-Music style section eyebrow + title ── */
+  .section-eyebrow {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: hsl(var(--text-muted));
+  }
+  .section-title {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: hsl(var(--text-primary));
+    line-height: 1.15;
+  }
+
+  /* ── YT-Music quick-pick mini-row (used in 3-col snap grid) ── */
+  .ytm-pick {
+    display: flex; align-items: center; gap: 10px;
+    padding: 6px;
+    border-radius: 10px;
+    transition: background 150ms ease;
+    width: 100%;
+    text-align: left;
+  }
+  .ytm-pick:active { background: hsla(0,0%,100%,0.06); transform: scale(0.99); }
+
+  /* ── Floating mini player card outline glow ── */
+  .player-float {
+    background: hsla(240, 22%, 9%, 0.94);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    border: 1px solid hsla(0, 0%, 100%, 0.07);
+  }
+
+  /* ── Listen-again circular avatar w/ ring ── */
+  .avatar-ring {
+    background: linear-gradient(135deg, hsl(var(--primary)), hsl(258 90% 50%));
+    padding: 2px;
+    border-radius: 9999px;
+  }
 }
