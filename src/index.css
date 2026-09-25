@@ -127,6 +127,49 @@
   [data-accent="red"]    { --primary: 0 84% 60%;   --ring: 0 84% 60%; }
 
   .dark { /* alias — app is dark by default */ }
+
+  .light {
+    color-scheme: light;
+    --background: 0 0% 98%;
+    --background-secondary: 0 0% 94%;
+    --background-tertiary: 0 0% 90%;
+    --foreground: 240 10% 10%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 10% 10%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 10% 10%;
+    --secondary: 0 0% 94%;
+    --secondary-foreground: 240 10% 14%;
+    --muted: 0 0% 94%;
+    --muted-foreground: 240 5% 42%;
+    --accent: 0 0% 92%;
+    --accent-foreground: 240 10% 10%;
+    --primary-foreground: 0 0% 100%;
+    --border: 240 6% 78%;
+    --input: 0 0% 92%;
+    --text-primary: 240 10% 10%;
+    --text-secondary: 240 5% 35%;
+    --text-muted: 240 4% 48%;
+    --sidebar-background: 0 0% 96%;
+    --sidebar-foreground: 240 10% 10%;
+    --sidebar-accent: 0 0% 90%;
+    --sidebar-accent-foreground: 240 10% 10%;
+    --sidebar-border: 240 6% 78%;
+    --surface-container: 0 0% 94%;
+    --surface-container-high: 0 0% 91%;
+    --surface-container-highest: 0 0% 88%;
+    --on-surface-variant: 240 5% 35%;
+    --outline: 240 6% 70%;
+    --outline-variant: 240 6% 78%;
+    --shadow-card: 0 2px 8px hsla(240, 10%, 10%, 0.08);
+    --shadow-card-hover: 0 8px 32px hsla(240, 10%, 10%, 0.12);
+    --shadow-player: 0 -4px 30px hsla(240, 10%, 10%, 0.12);
+  }
+
+  .light [data-accent="violet"], .light [data-accent="purple"] {
+    --primary: 258 90% 58%;
+    --ring: 258 90% 58%;
+  }
 }
 
 @layer base {
@@ -154,7 +197,14 @@
     line-height: 1.2;
   }
 
-  ::-webkit-scrollbar { width: 0; height: 0; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: hsl(var(--background)); }
+  ::-webkit-scrollbar-thumb { background: hsl(var(--muted-foreground) / 0.35); border-radius: 999px; }
+  ::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foreground) / 0.6); }
+  @media (max-width: 767px) {
+    ::-webkit-scrollbar { width: 0; height: 0; }
+    * { scrollbar-width: none; }
+  }
 }
 
 /* ════════════════════════════════════════════════════════════════
