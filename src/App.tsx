@@ -9,6 +9,7 @@ import { ThemeProvider } from "@/context/ThemeContext";
 import { SettingsProvider } from "@/context/SettingsContext";
 import { AIChatProvider } from "@/context/AIChatContext";
 import { BottomNav } from "@/components/BottomNav";
+import { DesktopSidebar } from "@/components/DesktopSidebar";
 import { MiniPlayer } from "@/components/MiniPlayer";
 import { FullPlayer } from "@/components/FullPlayer";
 import { VideoPlayerModal } from "@/components/VideoPlayerModal";
@@ -55,6 +56,8 @@ const App = () => (
                   <ScrollToTop />
                   <div className="relative min-h-screen bg-background overflow-x-hidden">
                     <OfflineIndicator />
+                    <DesktopSidebar />
+                    <main className="md:ml-64">
                     <Routes>
                       <Route path="/" element={<Home />} />
                       <Route path="/explore" element={<Explore />} />
@@ -79,6 +82,7 @@ const App = () => (
                       <Route path="/privacy" element={<Privacy />} />
                       <Route path="*" element={<NotFound />} />
                     </Routes>
+                    </main>
                     <MediaSessionProvider>
                       <MiniPlayer />
                       <BottomNav />

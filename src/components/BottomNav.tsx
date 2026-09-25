@@ -27,7 +27,7 @@ export function BottomNav() {
 
   return (
     <nav
-      className="fixed left-0 right-0 bottom-0 z-[100] glass border-t"
+      className="fixed left-0 right-0 bottom-0 z-[100] glass border-t md:hidden"
       style={{ borderTopColor: 'hsla(0,0%,100%,0.06)' }}
       role="navigation"
       aria-label="Primary"
