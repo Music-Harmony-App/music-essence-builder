@@ -83,7 +83,7 @@ export function MiniPlayer() {
 
   return (
     <div
-      className="fixed left-0 right-0 z-[90] px-2"
+      className="fixed left-0 right-0 z-[90] px-2 md:left-64"
       style={{
         bottom: 'calc(70px + env(safe-area-inset-bottom, 0))',
       }}
