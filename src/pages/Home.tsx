@@ -292,14 +292,7 @@ export default function Home() {
       playSong(list[0]);
       toast.success(`Playing ${mood.label}`);
     } catch {
-      if (allSongs.length) {
-        const list = [...allSongs];
-        setQueue(list);
-        playSong(list[0]);
-        toast.info(`Couldn’t load ${mood.label} tracks just now`);
-      } else {
-        toast.error(`Couldn’t load ${mood.label} tracks`);
-      }
+      toast.error(`Couldn’t load ${mood.label} tracks`);
     }
   };
 
