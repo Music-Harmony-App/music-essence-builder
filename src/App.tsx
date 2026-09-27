@@ -13,7 +13,7 @@ import { DesktopSidebar } from "@/components/DesktopSidebar";
 import { MiniPlayer } from "@/components/MiniPlayer";
 import { FullPlayer } from "@/components/FullPlayer";
 import { VideoPlayerModal } from "@/components/VideoPlayerModal";
-import { AIChatModal } from "@/components/AIChatModal";
+import { AIChatFAB, AIChatModal } from "@/components/AIChatModal";
 import { MediaSessionProvider } from "@/components/MediaSessionProvider";
 import { OfflineIndicator } from "@/components/OfflineIndicator";
 import { ScrollToTop } from "@/components/ScrollToTop";
@@ -88,6 +88,7 @@ const App = () => (
                       <BottomNav />
                       <FullPlayer />
                       <VideoPlayerModal />
+                      <AIChatFAB />
                       <AIChatModal />
                     </MediaSessionProvider>
                   </div>

@@ -23,6 +23,7 @@ import { useAIChat } from '@/context/AIChatContext';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { getCombinedByTag } from '@/services/combinedMusicApi';
+import { IOSInstallButton } from '@/components/IOSInstallButton';
 
 /* ════════════════════════════════════════════════════════════════
    VibeStream Home — YouTube-Music-inspired layout
@@ -329,6 +330,7 @@ export default function Home() {
               <span className="font-display text-[20px] font-extrabold text-text-primary tracking-tight">VibeStream</span>
             </button>
             <div className="flex items-center gap-1">
+              <IOSInstallButton />
               <button
                 onClick={() => toast.info('No cast device nearby')}
                 aria-label="Cast"
