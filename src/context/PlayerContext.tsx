@@ -192,6 +192,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [sleepTimerEnd, setSleepTimerEnd] = useState<number | null>(null);
   const [activeEngine, setActiveEngine] = useState<'audio' | 'youtube' | null>(null);
   const activeEngineRef = useRef<'audio' | 'youtube' | null>(null);
+  const nextSongInternalRef = useRef<() => void>(() => {});
   const sleepTimerRef = useRef<number | null>(null);
 
   // Create HTML5 Audio element on mount
@@ -221,7 +222,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         audio.currentTime = 0;
         audio.play().catch(() => {});
       } else {
-        nextSongInternal();
+        nextSongInternalRef.current();
       }
     };
     const onError = () => {
@@ -382,7 +383,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
           ytPlayerRef.current?.seekTo(0, true);
           ytPlayerRef.current?.playVideo();
         } else {
-          nextSongInternal();
+          nextSongInternalRef.current();
         }
         break;
       case YT.PlayerState.CUED:
@@ -501,6 +502,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     setProgressState(0);
     setCurrentTime(0);
   }, [queue, isShuffled]);
+
+  useEffect(() => {
+    nextSongInternalRef.current = nextSongInternal;
+  }, [nextSongInternal]);
 
   const play = useCallback(() => {
     if (activeEngine === 'audio' && audioRef.current) {

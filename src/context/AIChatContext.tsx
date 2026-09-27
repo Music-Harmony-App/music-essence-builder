@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useCallback, ReactNode } from 'react';
 import { usePlayer } from './PlayerContext';
 import { useLikedSongs } from '@/hooks/useLikedSongs';
+import { useListeningHistory } from '@/hooks/useListeningHistory';
 
 interface Message {
   id: string;
@@ -40,6 +41,7 @@ export function AIChatProvider({ children }: { children: ReactNode }) {
 
   const { currentSong, queue } = usePlayer();
   const { data: likedSongs } = useLikedSongs();
+  const { data: listeningHistory } = useListeningHistory(20);
 
   const sendMessage = useCallback(async (content: string) => {
     if (!content.trim()) return;
@@ -61,8 +63,15 @@ export function AIChatProvider({ children }: { children: ReactNode }) {
           title: currentSong.title,
           artist: currentSong.artist,
         } : undefined,
-        recentHistory: queue.slice(0, 10).map(s => `${s.title} by ${s.artist}`),
-        likedGenres: [],
+        recentHistory: listeningHistory?.slice(0, 10).map(entry => {
+          const song = (entry as any).songs;
+          return song ? `${song.title} by ${song.artists?.name || 'Unknown artist'}` : null;
+        }).filter(Boolean),
+        likedSongs: likedSongs?.slice(0, 20).map(entry => {
+          const song = (entry as any).songs;
+          return song ? `${song.title} by ${song.artists?.name || 'Unknown artist'}` : null;
+        }).filter(Boolean),
+        currentQueue: queue.slice(0, 20).map(song => `${song.title} by ${song.artist}`),
       };
 
       const intent = detectIntent(content);
@@ -183,7 +192,7 @@ export function AIChatProvider({ children }: { children: ReactNode }) {
     } finally {
       setIsLoading(false);
     }
-  }, [messages, currentSong, queue]);
+  }, [messages, currentSong, queue, listeningHistory, likedSongs]);
 
   const openChat = useCallback(() => setIsOpen(true), []);
   const closeChat = useCallback(() => setIsOpen(false), []);

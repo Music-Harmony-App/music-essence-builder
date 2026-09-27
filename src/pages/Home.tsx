@@ -22,6 +22,7 @@ import { hapticPress } from '@/utils/haptics';
 import { useAIChat } from '@/context/AIChatContext';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
+import { getCombinedByTag } from '@/services/combinedMusicApi';
 
 /* ════════════════════════════════════════════════════════════════
    VibeStream Home — YouTube-Music-inspired layout
@@ -34,11 +35,15 @@ const MOODS = [
   { key: 'energize',   label: 'Energize',  query: 'upbeat pop' },
   { key: 'commute',    label: 'Commute',   query: 'driving songs' },
   { key: 'relax',      label: 'Relax',     query: 'chill acoustic' },
+  { key: 'chill',      label: 'Chill',     query: 'chill downtempo' },
   { key: 'feelgood',   label: 'Feel good', query: 'feel good hits' },
   { key: 'focus',      label: 'Focus',     query: 'focus instrumental' },
   { key: 'workout',    label: 'Workout',   query: 'workout hits' },
   { key: 'party',      label: 'Party',     query: 'party hits' },
+  { key: 'angry',      label: 'Angry',     query: 'angry rock energy' },
   { key: 'sad',        label: 'Sad',       query: 'sad songs' },
+  { key: 'late-night', label: 'Late night', query: 'late night r&b' },
+  { key: 'euphoric',   label: 'Euphoric',  query: 'euphoric dance' },
 ];
 
 const GENRES = [
@@ -263,14 +268,37 @@ export default function Home() {
 
   const play = (song: Song, list: Song[]) => { setQueue(list); playSong(song); };
 
-  const handleMoodTap = (mood: typeof MOODS[0]) => {
+  const handleMoodTap = async (mood: typeof MOODS[0]) => {
     hapticPress();
     setActiveMood(mood.key);
-    if (allSongs.length) {
-      const list = [...allSongs].sort(() => 0.5 - Math.random());
+    try {
+      const tracks = await getCombinedByTag(mood.query, 20);
+      const unique = new Map<string, Song>();
+      tracks.forEach(track => unique.set(track.id, {
+        id: track.id,
+        title: track.title,
+        artist: track.artist,
+        album: track.album || 'Single',
+        duration: track.duration,
+        durationSeconds: track.durationSeconds,
+        albumArt: track.albumArt,
+        audioUrl: track.audioUrl,
+        youtubeId: track.youtubeId,
+      }));
+      const list = [...unique.values()];
+      if (!list.length) throw new Error('No tracks found');
       setQueue(list);
       playSong(list[0]);
       toast.success(`Playing ${mood.label}`);
+    } catch {
+      if (allSongs.length) {
+        const list = [...allSongs];
+        setQueue(list);
+        playSong(list[0]);
+        toast.info(`Couldn’t load ${mood.label} tracks just now`);
+      } else {
+        toast.error(`Couldn’t load ${mood.label} tracks`);
+      }
     }
   };
 
