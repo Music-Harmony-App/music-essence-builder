@@ -640,7 +640,14 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     }
   }, [queue]);
 
-  const toggleVideoMode = () => setIsVideoMode(prev => !prev);
+  const toggleVideoMode = () => {
+    if (activeEngineRef.current === 'youtube') {
+      if (ytPlayerRef.current && isYtReady) ytPlayerRef.current.pauseVideo();
+      setIsVideoMode(false);
+      return;
+    }
+    setIsVideoMode(prev => !prev);
+  };
   const clearError = () => setPlayerError(null);
 
   // ========== LISTENING HISTORY + EARNINGS TRACKING ==========
