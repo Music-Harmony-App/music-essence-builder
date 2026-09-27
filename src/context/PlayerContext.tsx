@@ -327,7 +327,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       if (!playerContainerRef.current) {
         const container = document.createElement('div');
         container.id = 'youtube-player-container';
-        container.style.cssText = 'position: fixed; bottom: -9999px; left: -9999px; width: 1px; height: 1px; overflow: hidden;';
+        container.style.cssText = 'display:none; position:fixed; inset:0; width:100vw; height:100dvh; z-index:99;';
         document.body.appendChild(container);
         const playerDiv = document.createElement('div');
         playerDiv.id = 'youtube-player';
@@ -339,8 +339,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         height: '1',
         width: '1',
         playerVars: {
-          autoplay: 0, controls: 0, disablekb: 1, enablejsapi: 1,
-          fs: 0, iv_load_policy: 3, modestbranding: 1, playsinline: 1, rel: 0,
+          autoplay: 0, controls: 1, disablekb: 0, enablejsapi: 1,
+          fs: 1, iv_load_policy: 3, playsinline: 1, rel: 0,
         },
         events: {
           onReady: () => {
@@ -359,6 +359,13 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       if (playerContainerRef.current) playerContainerRef.current.remove();
     };
   }, []);
+
+  useEffect(() => {
+    const playerFrame = playerContainerRef.current;
+    if (!playerFrame) return;
+    const showOfficialPlayer = isVideoMode && activeEngine === 'youtube';
+    playerFrame.style.display = showOfficialPlayer ? 'block' : 'none';
+  }, [isVideoMode, activeEngine, isYtReady]);
 
   const handleYtStateChange = useCallback((event: YT.OnStateChangeEvent) => {
     if (activeEngineRef.current !== 'youtube') return;
@@ -436,6 +443,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     stopCurrentEngine();
     setActiveEngine(engine);
     activeEngineRef.current = engine;
+    setIsVideoMode(engine === 'youtube');
     setIsLoading(true);
     setPlayerError(null);
 

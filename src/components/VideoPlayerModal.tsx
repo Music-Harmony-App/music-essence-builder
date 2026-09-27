@@ -82,21 +82,13 @@ export function VideoPlayerModal() {
   return (
     <div
       ref={containerRef}
-      className="fixed inset-0 z-[100] bg-black flex flex-col"
+      className={`fixed inset-0 z-[100] flex flex-col ${isYouTubeTrack ? 'bg-transparent' : 'bg-black'}`}
       onMouseMove={handleInteraction}
       onTouchStart={handleInteraction}
     >
       {/* Video/Art container */}
-      <div className="flex-1 relative bg-black flex items-center justify-center">
-        {isYouTubeTrack ? (
-          <iframe
-            src={`https://www.youtube.com/embed/${youtubeId}?autoplay=1&controls=0&modestbranding=1&rel=0&showinfo=0&fs=0&playsinline=1&enablejsapi=1`}
-            className="w-full h-full absolute inset-0"
-            allow="autoplay; encrypted-media"
-            allowFullScreen
-            frameBorder="0"
-          />
-        ) : (
+      <div className={`flex-1 relative flex items-center justify-center ${isYouTubeTrack ? 'bg-transparent' : 'bg-black'}`}>
+        {!isYouTubeTrack && (
           <div className="flex flex-col items-center gap-6">
             <div className="w-64 h-64 rounded-3xl overflow-hidden shadow-2xl">
               <img src={currentSong.albumArt} alt={currentSong.title} className="w-full h-full object-cover" />
