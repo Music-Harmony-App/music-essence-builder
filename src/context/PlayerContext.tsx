@@ -345,6 +345,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         events: {
           onReady: () => {
             setIsYtReady(true);
+            const playerFrame = ytPlayerRef.current?.getIframe();
+            if (playerFrame) {
+              playerFrame.style.width = '100%';
+              playerFrame.style.height = '100%';
+            }
+            ytPlayerRef.current?.setSize(window.innerWidth, window.innerHeight);
             if (ytPlayerRef.current) ytPlayerRef.current.setVolume(volume);
           },
           onStateChange: handleYtStateChange,
