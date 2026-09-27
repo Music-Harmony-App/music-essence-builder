@@ -192,6 +192,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [sleepTimerEnd, setSleepTimerEnd] = useState<number | null>(null);
   const [activeEngine, setActiveEngine] = useState<'audio' | 'youtube' | null>(null);
   const activeEngineRef = useRef<'audio' | 'youtube' | null>(null);
+  const nextSongInternalRef = useRef<() => void>(() => {});
   const sleepTimerRef = useRef<number | null>(null);
 
   // Create HTML5 Audio element on mount
@@ -221,7 +222,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         audio.currentTime = 0;
         audio.play().catch(() => {});
       } else {
-        nextSongInternal();
+        nextSongInternalRef.current();
       }
     };
     const onError = () => {
@@ -326,7 +327,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       if (!playerContainerRef.current) {
         const container = document.createElement('div');
         container.id = 'youtube-player-container';
-        container.style.cssText = 'position: fixed; bottom: -9999px; left: -9999px; width: 1px; height: 1px; overflow: hidden;';
+        container.style.cssText = 'display:none; position:fixed; inset:0; width:100vw; height:100dvh; z-index:99;';
         document.body.appendChild(container);
         const playerDiv = document.createElement('div');
         playerDiv.id = 'youtube-player';
@@ -338,12 +339,18 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         height: '1',
         width: '1',
         playerVars: {
-          autoplay: 0, controls: 0, disablekb: 1, enablejsapi: 1,
-          fs: 0, iv_load_policy: 3, modestbranding: 1, playsinline: 1, rel: 0,
+          autoplay: 0, controls: 1, disablekb: 0, enablejsapi: 1,
+          fs: 1, iv_load_policy: 3, playsinline: 1, rel: 0,
         },
         events: {
           onReady: () => {
             setIsYtReady(true);
+            const playerFrame = ytPlayerRef.current?.getIframe();
+            if (playerFrame) {
+              playerFrame.style.width = '100%';
+              playerFrame.style.height = '100%';
+            }
+            ytPlayerRef.current?.setSize(window.innerWidth, window.innerHeight);
             if (ytPlayerRef.current) ytPlayerRef.current.setVolume(volume);
           },
           onStateChange: handleYtStateChange,
@@ -358,6 +365,13 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       if (playerContainerRef.current) playerContainerRef.current.remove();
     };
   }, []);
+
+  useEffect(() => {
+    const playerFrame = playerContainerRef.current;
+    if (!playerFrame) return;
+    const showOfficialPlayer = isVideoMode && activeEngine === 'youtube';
+    playerFrame.style.display = showOfficialPlayer ? 'block' : 'none';
+  }, [isVideoMode, activeEngine, isYtReady]);
 
   const handleYtStateChange = useCallback((event: YT.OnStateChangeEvent) => {
     if (activeEngineRef.current !== 'youtube') return;
@@ -382,7 +396,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
           ytPlayerRef.current?.seekTo(0, true);
           ytPlayerRef.current?.playVideo();
         } else {
-          nextSongInternal();
+          nextSongInternalRef.current();
         }
         break;
       case YT.PlayerState.CUED:
@@ -435,6 +449,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     stopCurrentEngine();
     setActiveEngine(engine);
     activeEngineRef.current = engine;
+    setIsVideoMode(engine === 'youtube');
     setIsLoading(true);
     setPlayerError(null);
 
@@ -501,6 +516,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     setProgressState(0);
     setCurrentTime(0);
   }, [queue, isShuffled]);
+
+  useEffect(() => {
+    nextSongInternalRef.current = nextSongInternal;
+  }, [nextSongInternal]);
 
   const play = useCallback(() => {
     if (activeEngine === 'audio' && audioRef.current) {
@@ -621,7 +640,14 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     }
   }, [queue]);
 
-  const toggleVideoMode = () => setIsVideoMode(prev => !prev);
+  const toggleVideoMode = () => {
+    if (activeEngineRef.current === 'youtube') {
+      if (ytPlayerRef.current && isYtReady) ytPlayerRef.current.pauseVideo();
+      setIsVideoMode(false);
+      return;
+    }
+    setIsVideoMode(prev => !prev);
+  };
   const clearError = () => setPlayerError(null);
 
   // ========== LISTENING HISTORY + EARNINGS TRACKING ==========
