@@ -195,6 +195,8 @@ function GenrePill({ name, gradient, onClick }: { name: string; gradient: string
 export default function Home() {
   const [showCreatePlaylist, setShowCreatePlaylist] = useState(false);
   const [activeMood, setActiveMood] = useState<string | null>(null);
+  const [moodSongs, setMoodSongs] = useState<Song[]>([]);
+  const [isMoodLoading, setIsMoodLoading] = useState(false);
 
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -235,7 +237,9 @@ export default function Home() {
     })) || [], [focusTracks]);
 
   // Quick picks pool (used to fill 3 vertical columns of 4 each)
-  const quickPicksPool = forYou.length > 0 ? forYou : allSongs;
+  const quickPicksPool = moodSongs.length > 0
+    ? moodSongs
+    : forYou.length > 0 ? forYou : allSongs;
   const quickPicksColumns = useMemo(() => {
     const cols: Song[][] = [[], [], []];
     quickPicksPool.slice(0, 12).forEach((s, i) => cols[i % 3].push(s));
@@ -271,7 +275,13 @@ export default function Home() {
 
   const handleMoodTap = async (mood: typeof MOODS[0]) => {
     hapticPress();
+    if (activeMood === mood.key) {
+      setActiveMood(null);
+      setMoodSongs([]);
+      return;
+    }
     setActiveMood(mood.key);
+    setIsMoodLoading(true);
     try {
       const tracks = await getCombinedByTag(mood.query, 20);
       const unique = new Map<string, Song>();
@@ -288,11 +298,12 @@ export default function Home() {
       }));
       const list = [...unique.values()];
       if (!list.length) throw new Error('No tracks found');
-      setQueue(list);
-      playSong(list[0]);
-      toast.success(`Playing ${mood.label}`);
+      setMoodSongs(list);
     } catch {
+      setMoodSongs([]);
       toast.error(`Couldn’t load ${mood.label} tracks`);
+    } finally {
+      setIsMoodLoading(false);
     }
   };
 
@@ -408,11 +419,11 @@ export default function Home() {
         <section className="mb-8">
           <SectionHead
             eyebrow="START RADIO FROM A SONG"
-            title="Quick picks"
+            title={activeMood ? `${MOODS.find(m => m.key === activeMood)?.label ?? 'Vibe'} picks` : 'Quick picks'}
             action={quickPicksFlat.length > 0 ? 'Play all' : undefined}
             onAction={() => quickPicksFlat.length > 0 && play(quickPicksFlat[0], quickPicksFlat)}
           />
-          {songsLoading && quickPicksFlat.length === 0 ? (
+          {(songsLoading || isMoodLoading) && quickPicksFlat.length === 0 ? (
             <div className="px-5 space-y-2">
               {Array.from({ length: 4 }).map((_, i) => (
                 <div key={i} className="flex items-center gap-3 py-1.5">
@@ -421,6 +432,15 @@ export default function Home() {
                     <Skeleton className="h-3 w-3/4" />
                     <Skeleton className="h-2.5 w-1/2" />
                   </div>
+                </div>
+              ))}
+            </div>
+          ) : isMoodLoading ? (
+            <div className="px-5 space-y-2">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="flex items-center gap-3 py-1.5">
+                  <Skeleton className="w-11 h-11 rounded-md" />
+                  <div className="flex-1 space-y-2"><Skeleton className="h-3 w-3/4" /><Skeleton className="h-2.5 w-1/2" /></div>
                 </div>
               ))}
             </div>
