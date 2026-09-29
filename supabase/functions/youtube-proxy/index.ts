@@ -85,6 +85,24 @@ serve(async (req) => {
         q: 'music',
       });
       youtubeUrl = `${YOUTUBE_API_BASE}/search?${params}`;
+    } else if (endpoint === 'albums') {
+      const params = new URLSearchParams({
+        key: apiKey,
+        part: 'snippet',
+        type: 'playlist',
+        maxResults,
+        regionCode: 'US',
+        relevanceLanguage: 'en',
+        ...(query && { q: query }),
+      });
+      youtubeUrl = `${YOUTUBE_API_BASE}/search?${params}`;
+    } else if (endpoint === 'album-details') {
+      const params = new URLSearchParams({
+        key: apiKey,
+        part: 'snippet,contentDetails',
+        id: playlistId,
+      });
+      youtubeUrl = `${YOUTUBE_API_BASE}/playlists?${params}`;
     } else if (endpoint === 'playlist') {
       const params = new URLSearchParams({
         key: apiKey,
