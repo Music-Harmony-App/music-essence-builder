@@ -4,6 +4,7 @@ import { ArrowLeft, Play, Shuffle, Heart, MoreVertical, Loader2, Info, Download,
 import { cn } from '@/lib/utils';
 import { usePlayer } from '@/context/PlayerContext';
 import { supabase } from '@/integrations/supabase/client';
+import { getYouTubeAlbum } from '@/services/youtubeApi';
 
 interface AlbumTrack {
   id: string;
@@ -27,7 +28,7 @@ interface AlbumData {
 export default function AlbumPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { playSong, currentSong, isPlaying } = usePlayer();
+  const { playSong, setQueue, currentSong, isPlaying } = usePlayer();
   const [album, setAlbum] = useState<AlbumData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -35,13 +36,14 @@ export default function AlbumPage() {
   useEffect(() => {
     async function fetchAlbum() {
       if (!id) return;
+      const albumId = decodeURIComponent(id);
       setIsLoading(true);
       setError(null);
       try {
         const { data: albumData } = await supabase
           .from('albums')
           .select(`*, artists (name, image_url), songs (id, title, duration_seconds, album_art_url, youtube_id, artists (name))`)
-          .eq('id', id)
+          .eq('id', albumId)
           .single();
 
         if (albumData) {
