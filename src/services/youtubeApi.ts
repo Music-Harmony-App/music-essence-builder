@@ -35,6 +35,15 @@ export interface FormattedSong {
   plays?: string;
 }
 
+export interface FormattedAlbum {
+  id: string;
+  title: string;
+  artist: string;
+  albumArt: string;
+  releaseDate?: string;
+  trackCount?: number;
+}
+
 const BLOCKED_TERMS = [
   'bollywood', 'punjabi', 'hindi', 'tamil', 'telugu', 'kollywood', 'tollywood',
   'indian idol', 'desi', 'bhojpuri', 'naat', 'qawwali', 'ghazal',
@@ -212,6 +221,61 @@ export async function getPopularTracks(limit = 20): Promise<FormattedSong[]> {
 
 export async function getTracksByTag(tag: string, limit = 20): Promise<FormattedSong[]> {
   return searchTracks(`${tag} music`, limit);
+}
+
+export async function searchAlbums(query: string, limit = 20): Promise<FormattedAlbum[]> {
+  const data = await fetchYouTube({
+    endpoint: 'albums',
+    q: query,
+    maxResults: Math.min(limit, 50).toString(),
+  });
+
+  const seen = new Set<string>();
+  return (data.items || []).flatMap((item: any) => {
+    const playlistId = item.id?.playlistId;
+    const snippet = item.snippet;
+    if (!playlistId || !snippet || seen.has(playlistId)) return [];
+    seen.add(playlistId);
+    return [{
+      id: playlistId,
+      title: snippet.title || 'Untitled album',
+      artist: snippet.channelTitle || 'Various Artists',
+      albumArt: snippet.thumbnails?.high?.url || snippet.thumbnails?.medium?.url || snippet.thumbnails?.default?.url || '',
+      releaseDate: snippet.publishedAt,
+    } satisfies FormattedAlbum];
+  });
+}
+
+export async function getYouTubeAlbum(playlistId: string): Promise<{ album: FormattedAlbum; tracks: FormattedSong[] } | null> {
+  const [albumResponse, tracksResponse] = await Promise.all([
+    fetchYouTube({ endpoint: 'album-details', playlistId }),
+    fetchYouTube({ endpoint: 'playlist', playlistId, maxResults: '50' }),
+  ]);
+  const playlist = albumResponse.items?.[0];
+  const items = tracksResponse.items || [];
+  if (!playlist || items.length === 0) return null;
+
+  const ids = items
+    .map((item: any) => item.contentDetails?.videoId || item.snippet?.resourceId?.videoId)
+    .filter((id: unknown): id is string => typeof id === 'string' && id.length > 0);
+  const details = await getVideoDetails(ids);
+  const detailsById = new Map(details.map(video => [video.id, video]));
+  const tracks = ids.flatMap((id: string) => {
+    const video = detailsById.get(id);
+    return video && shouldKeepVideo(video) ? [formatVideo(video)] : [];
+  });
+  const snippet = playlist.snippet;
+  return {
+    album: {
+      id: playlistId,
+      title: snippet.title || 'Untitled album',
+      artist: snippet.channelTitle || 'Various Artists',
+      albumArt: snippet.thumbnails?.high?.url || snippet.thumbnails?.medium?.url || snippet.thumbnails?.default?.url || '',
+      releaseDate: snippet.publishedAt,
+      trackCount: playlist.contentDetails?.itemCount ?? tracks.length,
+    },
+    tracks,
+  };
 }
 
 export async function getNewReleases(limit = 20): Promise<FormattedSong[]> {
