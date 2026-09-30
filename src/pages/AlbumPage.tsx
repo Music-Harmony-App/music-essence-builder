@@ -78,6 +78,8 @@ export default function AlbumPage() {
             });
             return;
           }
+          setError('Album not found');
+          return;
           const response = await fetch(
             `https://krwlevjyvjihuhkxpigl.supabase.co/functions/v1/youtube-proxy?endpoint=playlist&playlistId=${id}&maxResults=50`,
             { headers: { 'Authorization': `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtyd2xldmp5dmppaHVoa3hwaWdsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njc3NDc5ODksImV4cCI6MjA4MzMyMzk4OX0.0_BW1ybO95L09cqZdB2T4ESqZqnMn-5vAHJ6wzCZhWk` } }
