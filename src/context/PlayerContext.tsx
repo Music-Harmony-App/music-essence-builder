@@ -591,10 +591,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     setProgressState(0);
     setCurrentTime(0);
     setPlayerError(null);
-    if (!queue.find(s => s.id === song.id)) {
-      setQueueState(prev => [...prev, song]);
-    }
-  }, [queue]);
+    setQueueState(prev => prev.some(queuedSong => queuedSong.id === song.id) ? prev : [...prev, song]);
+  }, []);
 
   const playFromJamendo = useCallback((song: FormattedSong) => {
     const formattedSong: Song = {
