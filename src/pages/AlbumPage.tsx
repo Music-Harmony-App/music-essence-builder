@@ -108,12 +108,33 @@ export default function AlbumPage() {
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   }
 
+  const toPlayerSong = (track: AlbumTrack) => ({
+    id: track.id,
+    title: track.title,
+    artist: track.artist,
+    album: album?.title || '',
+    duration: track.duration,
+    albumArt: track.thumbnail,
+    youtubeId: track.youtubeId,
+  });
+
   const handlePlayTrack = (track: AlbumTrack) => {
-    playSong({ id: track.id, title: track.title, artist: track.artist, album: album?.title || '', duration: track.duration, albumArt: track.thumbnail, youtubeId: track.youtubeId });
+    if (album) setQueue(album.tracks.map(toPlayerSong));
+    playSong(toPlayerSong(track));
   };
 
-  const handlePlayAll = () => { if (album?.tracks.length) handlePlayTrack(album.tracks[0]); };
-  const handleShuffle = () => { if (album?.tracks.length) handlePlayTrack(album.tracks[Math.floor(Math.random() * album.tracks.length)]); };
+  const handlePlayAll = () => {
+    if (!album?.tracks.length) return;
+    const songs = album.tracks.map(toPlayerSong);
+    setQueue(songs);
+    playSong(songs[0]);
+  };
+  const handleShuffle = () => {
+    if (!album?.tracks.length) return;
+    const songs = [...album.tracks].sort(() => Math.random() - 0.5).map(toPlayerSong);
+    setQueue(songs);
+    playSong(songs[0]);
+  };
 
   if (isLoading) return <div className="min-h-screen bg-background flex items-center justify-center"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>;
 
