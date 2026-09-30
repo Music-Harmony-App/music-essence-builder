@@ -159,7 +159,7 @@ async function fetchYouTube(params: Record<string, string>): Promise<any> {
 
 async function getVideoDetails(videoIds: string[]): Promise<YouTubeVideo[]> {
   if (!videoIds.length) return [];
-  const details = await fetchYouTube({ endpoint: 'videos', videoId: videoIds.join(',') });
+  const details = await fetchYouTube({ endpoint: 'videos', videoId: videoIds.join(','), maxResults: '50' });
   return details.items || [];
 }
 
