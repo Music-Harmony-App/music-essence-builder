@@ -57,23 +57,30 @@ export default function AlbumPage() {
           setAlbum({ id: albumData.id, title: albumData.title, artist: albumData.artists?.name || 'Unknown Artist',
             coverArt: albumData.cover_art_url || '', releaseDate: albumData.release_date, trackCount: tracks.length, tracks });
         } else {
-          const response = await fetch(
-            `https://krwlevjyvjihuhkxpigl.supabase.co/functions/v1/youtube-proxy?endpoint=playlist&playlistId=${id}&maxResults=50`,
-            { headers: { 'Authorization': `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtyd2xldmp5dmppaHVoa3hwaWdsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njc3NDc5ODksImV4cCI6MjA4MzMyMzk4OX0.0_BW1ybO95L09cqZdB2T4ESqZqnMn-5vAHJ6wzCZhWk` } }
-          );
-          if (response.ok) {
-            const data = await response.json();
-            if (data.items?.length > 0) {
-              const tracks: AlbumTrack[] = data.items.map((item: any) => ({
-                id: item.snippet?.resourceId?.videoId || item.id, title: item.snippet?.title || 'Unknown Track',
-                artist: item.snippet?.videoOwnerChannelTitle || 'Unknown Artist', duration: '0:00',
-                thumbnail: item.snippet?.thumbnails?.high?.url || '', youtubeId: item.snippet?.resourceId?.videoId,
-              }));
-              setAlbum({ id, title: data.items[0]?.snippet?.playlistTitle || 'Playlist',
-                artist: data.items[0]?.snippet?.videoOwnerChannelTitle || 'Various Artists',
-                coverArt: data.items[0]?.snippet?.thumbnails?.high?.url || '', trackCount: tracks.length, tracks });
-            } else setError('Album not found');
-          } else setError('Failed to load album');
+          const result = await getYouTubeAlbum(albumId);
+          if (result?.tracks.length) {
+            const tracks: AlbumTrack[] = result.tracks.map(track => ({
+              id: track.id,
+              title: track.title,
+              artist: track.artist,
+              duration: track.duration,
+              thumbnail: track.albumArt,
+              youtubeId: track.youtubeId,
+            }));
+            setAlbum({
+              id: result.album.id,
+              title: result.album.title,
+              artist: result.album.artist,
+              coverArt: result.album.albumArt,
+              releaseDate: result.album.releaseDate,
+              trackCount: result.album.trackCount ?? tracks.length,
+              tracks,
+            });
+            return;
+          }
+          setError('Album not found');
+          return;
+
         }
       } catch { setError('Failed to load album'); }
       finally { setIsLoading(false); }
@@ -87,12 +94,33 @@ export default function AlbumPage() {
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   }
 
+  const toPlayerSong = (track: AlbumTrack) => ({
+    id: track.id,
+    title: track.title,
+    artist: track.artist,
+    album: album?.title || '',
+    duration: track.duration,
+    albumArt: track.thumbnail,
+    youtubeId: track.youtubeId,
+  });
+
   const handlePlayTrack = (track: AlbumTrack) => {
-    playSong({ id: track.id, title: track.title, artist: track.artist, album: album?.title || '', duration: track.duration, albumArt: track.thumbnail, youtubeId: track.youtubeId });
+    if (album) setQueue(album.tracks.map(toPlayerSong));
+    playSong(toPlayerSong(track));
   };
 
-  const handlePlayAll = () => { if (album?.tracks.length) handlePlayTrack(album.tracks[0]); };
-  const handleShuffle = () => { if (album?.tracks.length) handlePlayTrack(album.tracks[Math.floor(Math.random() * album.tracks.length)]); };
+  const handlePlayAll = () => {
+    if (!album?.tracks.length) return;
+    const songs = album.tracks.map(toPlayerSong);
+    setQueue(songs);
+    playSong(songs[0]);
+  };
+  const handleShuffle = () => {
+    if (!album?.tracks.length) return;
+    const songs = [...album.tracks].sort(() => Math.random() - 0.5).map(toPlayerSong);
+    setQueue(songs);
+    playSong(songs[0]);
+  };
 
   if (isLoading) return <div className="min-h-screen bg-background flex items-center justify-center"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>;
 
