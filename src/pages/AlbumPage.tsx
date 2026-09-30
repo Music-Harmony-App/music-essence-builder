@@ -80,23 +80,7 @@ export default function AlbumPage() {
           }
           setError('Album not found');
           return;
-          const response = await fetch(
-            `https://krwlevjyvjihuhkxpigl.supabase.co/functions/v1/youtube-proxy?endpoint=playlist&playlistId=${id}&maxResults=50`,
-            { headers: { 'Authorization': `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtyd2xldmp5dmppaHVoa3hwaWdsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njc3NDc5ODksImV4cCI6MjA4MzMyMzk4OX0.0_BW1ybO95L09cqZdB2T4ESqZqnMn-5vAHJ6wzCZhWk` } }
-          );
-          if (response.ok) {
-            const data = await response.json();
-            if (data.items?.length > 0) {
-              const tracks: AlbumTrack[] = data.items.map((item: any) => ({
-                id: item.snippet?.resourceId?.videoId || item.id, title: item.snippet?.title || 'Unknown Track',
-                artist: item.snippet?.videoOwnerChannelTitle || 'Unknown Artist', duration: '0:00',
-                thumbnail: item.snippet?.thumbnails?.high?.url || '', youtubeId: item.snippet?.resourceId?.videoId,
-              }));
-              setAlbum({ id, title: data.items[0]?.snippet?.playlistTitle || 'Playlist',
-                artist: data.items[0]?.snippet?.videoOwnerChannelTitle || 'Various Artists',
-                coverArt: data.items[0]?.snippet?.thumbnails?.high?.url || '', trackCount: tracks.length, tracks });
-            } else setError('Album not found');
-          } else setError('Failed to load album');
+
         }
       } catch { setError('Failed to load album'); }
       finally { setIsLoading(false); }
