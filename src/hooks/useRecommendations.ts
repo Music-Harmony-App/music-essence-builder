@@ -5,6 +5,7 @@ import { useLikedSongs } from './useLikedSongs';
 import { searchTracks } from '@/services/youtubeApi';
 import { getCombinedPopular } from '@/services/combinedMusicApi';
 import { FormattedSong } from '@/services/youtubeApi';
+import { isBlockedSong, useRecommendationFeedback } from './useRecommendationFeedback';
 
 const EXCLUDED_ARTIST_TERMS = [
   't-series', 'zee music', 'saregama', 'sony music india', 'tips official',
@@ -20,13 +21,15 @@ export function useRecommendations(limit = 20) {
   const { user } = useAuth();
   const { data: history } = useListeningHistory(100);
   const { data: likedSongs } = useLikedSongs();
+  const feedback = useRecommendationFeedback();
   const { topArtists, knownSongIds } = analyzeUserTaste(history, likedSongs);
 
   return useQuery({
-    queryKey: ['recommendations', user?.id, topArtists.join(','), limit],
+    queryKey: ['recommendations', user?.id, topArtists.join(','), limit, feedback.blockedSongIds, feedback.blockedArtists],
     queryFn: async (): Promise<FormattedSong[]> => {
       if (topArtists.length === 0) {
-        return getCombinedPopular(limit);
+        const popular = await getCombinedPopular(limit + 20);
+        return popular.filter((song) => !isBlockedSong(song, feedback)).slice(0, limit);
       }
 
       const artistQueries = topArtists.slice(0, 4).flatMap((artist) => [
@@ -49,6 +52,7 @@ export function useRecommendations(limit = 20) {
           const title = song.title.toLowerCase();
           if (EXCLUDED_ARTIST_TERMS.some(term => artist.includes(term))) continue;
           if (BLOCKED_TITLE_TERMS.some(term => title.includes(term))) continue;
+          if (isBlockedSong(song, feedback)) continue;
           seenIds.add(song.id);
           songs.push(song);
         }
@@ -57,6 +61,7 @@ export function useRecommendations(limit = 20) {
       const explore = await getCombinedPopular(limit + 10);
       for (const song of explore) {
         if (seenIds.has(song.id)) continue;
+        if (isBlockedSong(song, feedback)) continue;
         seenIds.add(song.id);
         songs.push(song);
         if (songs.length >= limit + 6) break;

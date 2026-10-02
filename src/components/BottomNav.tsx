@@ -27,8 +27,7 @@ export function BottomNav() {
 
   return (
     <nav
-      className="fixed left-0 right-0 bottom-0 z-[100] glass border-t md:hidden"
-      style={{ borderTopColor: 'hsla(0,0%,100%,0.06)' }}
+      className="fixed left-0 right-0 bottom-0 z-[100] border-t border-border/40 bg-background/90 backdrop-blur-xl md:hidden"
       role="navigation"
       aria-label="Primary"
     >
@@ -48,7 +47,7 @@ export function BottomNav() {
               <Icon
                 className={cn(
                   'transition-all duration-200',
-                  active ? 'text-text-primary' : 'text-text-muted'
+                  active ? 'text-primary' : 'text-muted-foreground/60'
                 )}
                 size={24}
                 strokeWidth={active ? 2.2 : 1.8}
@@ -56,8 +55,8 @@ export function BottomNav() {
               />
               <span
                 className={cn(
-                  'text-[10px] font-semibold transition-colors tracking-tight',
-                  active ? 'text-text-primary' : 'text-text-muted'
+                  'text-[10px] font-semibold transition-colors',
+                  active ? 'text-primary' : 'text-muted-foreground/60'
                 )}
               >
                 {item.label}
