@@ -28,6 +28,7 @@ interface PlayerContextType {
   isPlayerExpanded: boolean;
   isLoading: boolean;
   isVideoMode: boolean;
+  canToggleVideo: boolean;
   playerError: string | null;
   queue: Song[];
   sleepTimerEnd: number | null;
@@ -638,14 +639,40 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     }
   }, [queue]);
 
-  const toggleVideoMode = () => {
-    if (activeEngineRef.current === 'youtube') {
-      if (ytPlayerRef.current && isYtReady) ytPlayerRef.current.pauseVideo();
-      setIsVideoMode(false);
+  const canToggleVideo = Boolean(
+    currentSong?.youtubeId
+    && currentSong.audioUrl
+    && !currentSong.audioUrl.includes('youtube.com/watch')
+  );
+
+  const toggleVideoMode = useCallback(() => {
+    if (!currentSong || !canToggleVideo || !isYtReady) return;
+
+    const wasPlaying = isPlaying;
+    if (activeEngineRef.current === 'audio') {
+      const switchTime = audioRef.current?.currentTime || currentTime;
+      audioRef.current?.pause();
+      setActiveEngine('youtube');
+      activeEngineRef.current = 'youtube';
+      setIsVideoMode(true);
+      ytPlayerRef.current?.loadVideoById({ videoId: currentSong.youtubeId as string, startSeconds: switchTime });
+      if (!wasPlaying) window.setTimeout(() => ytPlayerRef.current?.pauseVideo(), 80);
+      setCurrentTime(switchTime);
       return;
     }
-    setIsVideoMode(prev => !prev);
-  };
+
+    const switchTime = ytPlayerRef.current?.getCurrentTime() || currentTime;
+    ytPlayerRef.current?.pauseVideo();
+    if (audioRef.current) {
+      if (audioRef.current.src !== currentSong.audioUrl) audioRef.current.src = currentSong.audioUrl as string;
+      audioRef.current.currentTime = switchTime;
+      if (wasPlaying) audioRef.current.play().catch(() => setPlayerError('Audio playback could not resume'));
+    }
+    setActiveEngine('audio');
+    activeEngineRef.current = 'audio';
+    setIsVideoMode(false);
+    setCurrentTime(switchTime);
+  }, [canToggleVideo, currentSong, currentTime, isPlaying, isYtReady]);
   const clearError = () => setPlayerError(null);
 
   // ========== LISTENING HISTORY + EARNINGS TRACKING ==========
@@ -721,7 +748,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       value={{
         currentSong, isPlaying, progress, currentTime, duration, volume,
         isShuffled, repeatMode, isPlayerExpanded, isLoading, isVideoMode,
-        playerError, queue, sleepTimerEnd, activeEngine,
+        canToggleVideo, playerError, queue, sleepTimerEnd, activeEngine,
         play, pause, togglePlay, nextSong, prevSong, setProgress, seek,
         setVolume, toggleShuffle, cycleRepeat, expandPlayer, minimizePlayer,
         playSong, playFromJamendo, addToQueue, removeFromQueue, clearQueue,
