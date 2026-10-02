@@ -28,6 +28,7 @@ import { AddToPlaylistModal } from '@/components/AddToPlaylistModal';
 import { SleepTimerModal } from '@/components/SleepTimerModal';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
+import { markNotInterested } from '@/hooks/useRecommendationFeedback';
 
 const PLACEHOLDER_IMAGE = 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=300&h=300&fit=crop';
 
@@ -181,6 +182,7 @@ export function SongOptionsSheet({ song, isOpen, onClose }: SongOptionsSheetProp
   };
 
   const handleDontRecommend = () => {
+    markNotInterested(song);
     toast.success("We won't recommend this song anymore");
     onClose();
   };
@@ -290,7 +292,7 @@ export function SongOptionsSheet({ song, isOpen, onClose }: SongOptionsSheetProp
             />
             <OptionItem
               icon={<Ban className="w-5 h-5" />}
-              label="Don't recommend"
+              label="Not interested"
               onClick={handleDontRecommend}
               destructive
             />

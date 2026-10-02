@@ -31,7 +31,7 @@ const PLACEHOLDER_IMAGE = 'https://images.unsplash.com/photo-1470225620780-dba8b
 export function FullPlayer() {
   const {
     currentSong, isPlaying, progress, isShuffled, repeatMode, isLoading,
-    currentTime, duration, volume, playerError, sleepTimerEnd, queue,
+    currentTime, duration, volume, playerError, sleepTimerEnd, queue, isVideoMode, canToggleVideo,
     togglePlay, nextSong, prevSong, seek, setVolume, toggleShuffle, cycleRepeat,
     minimizePlayer, isPlayerExpanded, clearError, toggleVideoMode, setSleepTimer,
   } = usePlayer();
@@ -260,6 +260,29 @@ export function FullPlayer() {
           </button>
         </div>
 
+        {canToggleVideo && (
+          <div className="mx-auto mt-1 flex h-9 items-center rounded-full border border-border/50 bg-secondary/70 p-1" aria-label="Playback mode">
+            <Button
+              type="button"
+              variant={!isVideoMode ? 'default' : 'ghost'}
+              size="sm"
+              onClick={isVideoMode ? toggleVideoMode : undefined}
+              className="h-7 rounded-full px-4 text-xs"
+            >
+              Song
+            </Button>
+            <Button
+              type="button"
+              variant={isVideoMode ? 'default' : 'ghost'}
+              size="sm"
+              onClick={!isVideoMode ? toggleVideoMode : undefined}
+              className="h-7 rounded-full px-4 text-xs"
+            >
+              Video
+            </Button>
+          </div>
+        )}
+
         {/* ─── Error banner ─── */}
         {playerError && (
           <div className="mx-5 mb-3 p-3 bg-destructive/10 border border-destructive/20 rounded-xl flex items-center gap-3">
@@ -386,15 +409,6 @@ export function FullPlayer() {
           >
             <ListMusic className="w-4 h-4" /> Queue
           </button>
-          {currentSong.youtubeId && (
-            <button
-              onClick={toggleVideoMode}
-              aria-label="Video mode"
-              className="w-10 h-10 rounded-full flex items-center justify-center bg-bg-card text-text-secondary press"
-            >
-              <Video className="w-5 h-5" />
-            </button>
-          )}
           <button
             onClick={() => setShowSleepTimer(true)}
             aria-label="Sleep timer"

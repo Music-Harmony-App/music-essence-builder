@@ -2,11 +2,12 @@ import { X, Minimize2, Maximize2, Volume2, VolumeX, Play, Pause, SkipBack, SkipF
 import { usePlayer } from '@/context/PlayerContext';
 import { Slider } from '@/components/ui/slider';
 import { useEffect, useRef, useState } from 'react';
+import { Button } from '@/components/ui/button';
 
 export function VideoPlayerModal() {
   const {
     currentSong, isVideoMode, isPlaying, progress, currentTime, duration,
-    volume, activeEngine, toggleVideoMode, togglePlay, seek, setVolume, nextSong, prevSong,
+    volume, activeEngine, canToggleVideo, toggleVideoMode, togglePlay, seek, setVolume, nextSong, prevSong,
   } = usePlayer();
 
   const [isMuted, setIsMuted] = useState(false);
@@ -135,6 +136,13 @@ export function VideoPlayerModal() {
             </button>
           </div>
         </div>
+
+        {canToggleVideo && (
+          <div className="absolute top-20 left-1/2 -translate-x-1/2 flex items-center rounded-full bg-background/80 p-1 backdrop-blur-xl">
+            <Button type="button" variant="ghost" size="sm" onClick={toggleVideoMode} className="h-8 rounded-full px-4 text-xs">Song</Button>
+            <Button type="button" size="sm" className="h-8 rounded-full px-4 text-xs">Video</Button>
+          </div>
+        )}
 
         {/* Center play/pause */}
         <div className="absolute inset-0 flex items-center justify-center">
