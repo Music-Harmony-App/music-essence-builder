@@ -655,8 +655,11 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       setActiveEngine('youtube');
       activeEngineRef.current = 'youtube';
       setIsVideoMode(true);
-      ytPlayerRef.current?.loadVideoById({ videoId: currentSong.youtubeId as string, startSeconds: switchTime });
-      if (!wasPlaying) window.setTimeout(() => ytPlayerRef.current?.pauseVideo(), 80);
+      if (wasPlaying) {
+        ytPlayerRef.current?.loadVideoById({ videoId: currentSong.youtubeId as string, startSeconds: switchTime });
+      } else {
+        ytPlayerRef.current?.cueVideoById({ videoId: currentSong.youtubeId as string, startSeconds: switchTime });
+      }
       setCurrentTime(switchTime);
       return;
     }

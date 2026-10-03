@@ -12,6 +12,7 @@ export interface PlaylistSongItem {
     audio_url: string;
     album_art_url: string | null;
     duration_seconds: number;
+    youtube_id: string | null;
     artists: { name: string } | null;
     albums: { title: string } | null;
   };
@@ -67,6 +68,7 @@ export function usePlaylist(playlistId: string) {
               audio_url,
               album_art_url,
               duration_seconds,
+              youtube_id,
               artists (name),
               albums (title)
             )

@@ -96,6 +96,7 @@ export default function PlaylistDetail() {
       durationSeconds: ps.songs.duration_seconds,
       albumArt: ps.songs.album_art_url || '',
       audioUrl: ps.songs.audio_url,
+      youtubeId: ps.songs.youtube_id || undefined,
     }));
 
     setQueue(songs);
@@ -114,6 +115,7 @@ export default function PlaylistDetail() {
       durationSeconds: s.songs.duration_seconds,
       albumArt: s.songs.album_art_url || '',
       audioUrl: s.songs.audio_url,
+      youtubeId: s.songs.youtube_id || undefined,
     }));
 
     const song = {
@@ -125,6 +127,7 @@ export default function PlaylistDetail() {
       durationSeconds: ps.songs.duration_seconds,
       albumArt: ps.songs.album_art_url || '',
       audioUrl: ps.songs.audio_url,
+      youtubeId: ps.songs.youtube_id || undefined,
     };
 
     setQueue(songs);

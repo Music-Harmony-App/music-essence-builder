@@ -1,158 +1,109 @@
-import { useState, useRef, useEffect } from 'react';
-import { X, Send, Loader2, Sparkles, Trash2, Music2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { AudioWaveform, History, ListMusic, Loader2, Plus, Trash2, X } from 'lucide-react';
 import { useAIChat } from '@/context/AIChatContext';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import ReactMarkdown from 'react-markdown';
+import { Message, MessageContent, MessageResponse } from '@/components/ai-elements/message';
+import { PromptInput, PromptInputFooter, PromptInputSubmit, PromptInputTextarea } from '@/components/ai-elements/prompt-input';
 
 const quickPrompts = [
-  { label: '🎧 Recommend songs', prompt: 'Recommend some songs based on my taste' },
-  { label: '🎉 Party playlist', prompt: 'Create a party playlist for me' },
-  { label: '😌 Chill vibes', prompt: 'I need some chill music to relax' },
-  { label: '💪 Workout music', prompt: 'Suggest some high-energy workout songs' },
-  { label: '🇳🇬 Afrobeats', prompt: 'Recommend the best Afrobeats songs right now' },
+  { label: 'Angry workout', prompt: 'Build an angry workout playlist' },
+  { label: 'Late night', prompt: 'Make a late night chill mix' },
+  { label: 'Discover', prompt: 'Recommend songs based on my taste' },
 ];
 
 export function AIChatModal() {
-  const { messages, isOpen, isLoading, sendMessage, closeChat, clearMessages } = useAIChat();
+  const navigate = useNavigate();
+  const { messages, threads, activeThreadId, isOpen, isLoading, error, sendMessage, newThread, selectThread, playPlaylist, closeChat, clearMessages } = useAIChat();
   const [input, setInput] = useState('');
+  const [showThreads, setShowThreads] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
+  useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
+  useEffect(() => { if (isOpen) window.setTimeout(() => inputRef.current?.focus(), 100); }, [isOpen, activeThreadId, isLoading]);
 
-  useEffect(() => {
-    if (isOpen) setTimeout(() => inputRef.current?.focus(), 100);
-  }, [isOpen]);
-
-  const handleSend = async () => {
+  const submit = async () => {
     if (!input.trim() || isLoading) return;
-    const message = input;
+    const value = input;
     setInput('');
-    await sendMessage(message);
+    await sendMessage(value);
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      handleSend();
-    }
+  const chooseThread = async (threadId: string) => {
+    await selectThread(threadId);
+    navigate(`/muse/${threadId}`);
+    setShowThreads(false);
   };
 
   if (!isOpen) return null;
 
   return (
-      <div className="fixed inset-0 z-[200] bg-background animate-slide-up flex flex-col">
-      <header className="flex items-center justify-between px-4 py-3 border-b border-border bg-background/95 backdrop-blur-sm">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-primary/70 flex items-center justify-center">
-            <Sparkles className="w-5 h-5 text-primary-foreground" />
-          </div>
-          <div>
-            <h1 className="font-semibold">VibeStream AI</h1>
-            <p className="text-xs text-muted-foreground">Your music assistant</p>
-          </div>
+    <div className="fixed inset-0 z-[200] flex bg-background animate-slide-up">
+      <aside className={cn('absolute inset-y-0 left-0 z-20 w-[82%] max-w-xs border-r border-border bg-background p-3 transition-transform md:relative md:translate-x-0', showThreads ? 'translate-x-0' : '-translate-x-full')}>
+        <div className="flex items-center justify-between px-2 py-2">
+          <p className="text-sm font-semibold">Conversations</p>
+          <Button size="icon" variant="ghost" aria-label="New conversation" onClick={newThread}><Plus /></Button>
         </div>
-        <div className="flex items-center gap-1">
-          <button onClick={clearMessages} className="icon-button" title="Clear chat">
-            <Trash2 className="w-5 h-5 text-muted-foreground" />
-          </button>
-          <button onClick={closeChat} className="icon-button" aria-label="Close assistant">
-            <X className="w-6 h-6" />
-          </button>
+        <div className="space-y-1 overflow-y-auto">
+          {threads.map((thread) => (
+            <Button key={thread.id} variant={thread.id === activeThreadId ? 'secondary' : 'ghost'} onClick={() => chooseThread(thread.id)} className="h-auto w-full justify-start px-3 py-3 text-left">
+              <span className="truncate">{thread.title}</span>
+            </Button>
+          ))}
+          {!threads.length && <p className="px-3 py-6 text-xs text-muted-foreground">Your conversations will appear here.</p>}
         </div>
-      </header>
+      </aside>
 
-      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
-        {messages.map((message) => (
-          <div
-            key={message.id}
-            className={cn(
-              "flex animate-fade-in",
-              message.role === 'user' ? 'justify-end' : 'justify-start'
-            )}
-          >
-            <div
-              className={cn(
-                "max-w-[85%] rounded-2xl px-4 py-3",
-                message.role === 'user'
-                  ? 'bg-primary text-primary-foreground rounded-br-md'
-                  : 'bg-secondary text-foreground rounded-bl-md'
-              )}
-            >
-              {message.role === 'assistant' ? (
-                <div className="text-sm prose prose-sm dark:prose-invert max-w-none [&>p]:mb-2 [&>ul]:mb-2 [&>ol]:mb-2">
-                  <ReactMarkdown>{message.content}</ReactMarkdown>
-                </div>
-              ) : (
-                <p className="text-sm whitespace-pre-wrap">{message.content}</p>
-              )}
-              <p className="text-[10px] opacity-60 mt-1">
-                {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-              </p>
-            </div>
+      <section className="flex min-w-0 flex-1 flex-col">
+        <header className="flex items-center justify-between border-b border-border bg-background/90 px-3 py-3 backdrop-blur-xl">
+          <div className="flex items-center gap-2">
+            <Button size="icon" variant="ghost" className="md:hidden" onClick={() => setShowThreads((value) => !value)} aria-label="Conversation history"><History /></Button>
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground"><AudioWaveform className="h-5 w-5" /></div>
+            <div><h1 className="font-semibold">The Muse</h1><p className="text-xs text-muted-foreground">Your music intelligence</p></div>
           </div>
-        ))}
-        
-        {isLoading && messages[messages.length - 1]?.role !== 'assistant' && (
-          <div className="flex justify-start">
-            <div className="bg-secondary rounded-2xl rounded-bl-md px-4 py-3">
-              <div className="flex items-center gap-2">
-                <Loader2 className="w-4 h-4 animate-spin text-primary" />
-                <span className="text-sm text-muted-foreground">Thinking...</span>
-              </div>
-            </div>
+          <div className="flex items-center gap-1">
+            <Button size="icon" variant="ghost" onClick={clearMessages} aria-label="Clear conversation"><Trash2 /></Button>
+            <Button size="icon" variant="ghost" onClick={closeChat} aria-label="Close assistant"><X /></Button>
           </div>
-        )}
-        
-        <div ref={messagesEndRef} />
-      </div>
+        </header>
 
-      {messages.length <= 2 && (
-        <div className="px-4 pb-3">
-          <p className="text-xs text-muted-foreground mb-2">Quick prompts</p>
-          <div className="flex flex-wrap gap-2">
-            {quickPrompts.map((prompt) => (
-              <button
-                key={prompt.label}
-                onClick={() => sendMessage(prompt.prompt)}
-                disabled={isLoading}
-                className="chip chip-outlined text-xs py-1.5 hover:bg-secondary disabled:opacity-50"
-              >
-                {prompt.label}
-              </button>
-            ))}
-          </div>
+        <div className="flex-1 space-y-5 overflow-y-auto px-4 py-5">
+          {messages.map((message) => (
+            <Message from={message.role} key={message.id}>
+              <MessageContent className={cn(message.role === 'user' && 'rounded-2xl rounded-br-md bg-primary px-4 py-3 text-primary-foreground')}>
+                {message.role === 'assistant' ? <MessageResponse>{message.content}</MessageResponse> : <p className="whitespace-pre-wrap">{message.content}</p>}
+                {message.playlist && (
+                  <div className="mt-3 overflow-hidden rounded-lg border border-border bg-card">
+                    <div className="flex items-center gap-3 p-3">
+                      {message.playlist.tracks[0]?.albumArt ? <img src={message.playlist.tracks[0].albumArt} alt="" className="h-14 w-14 rounded-md object-cover" /> : <div className="flex h-14 w-14 items-center justify-center rounded-md bg-secondary"><ListMusic /></div>}
+                      <div className="min-w-0 flex-1"><p className="truncate font-semibold">{message.playlist.name}</p><p className="text-xs text-muted-foreground">{message.playlist.tracks.length} tracks · Saved to Library</p></div>
+                    </div>
+                    <div className="flex gap-2 border-t border-border p-2">
+                      <Button className="flex-1" onClick={() => playPlaylist(message.playlist?.tracks || [])}>Play Playlist</Button>
+                      <Button variant="secondary" onClick={() => navigate(`/playlist/${message.playlist?.id}`)}>Open</Button>
+                    </div>
+                  </div>
+                )}
+                <p className="mt-1 text-[10px] opacity-60">{message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
+              </MessageContent>
+            </Message>
+          ))}
+          {isLoading && <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin text-primary" />The Muse is listening…</div>}
+          {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
+          <div ref={messagesEndRef} />
         </div>
-      )}
 
-      <div className="p-4 border-t border-border bg-background safe-area-bottom">
-        <div className="flex items-center gap-2">
-          <div className="relative flex-1">
-            <Music2 className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-            <Input
-              ref={inputRef}
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder="Ask about music..."
-              disabled={isLoading}
-              className="pl-10 pr-4 bg-secondary/60 border-border/20 rounded-full"
-            />
-          </div>
-          <Button
-            onClick={handleSend}
-            disabled={!input.trim() || isLoading}
-            size="icon"
-            className="rounded-full w-11 h-11 flex-shrink-0"
-          >
-            {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}
-          </Button>
+        {messages.length <= 1 && <div className="flex gap-2 overflow-x-auto px-4 pb-3">{quickPrompts.map((prompt) => <Button key={prompt.label} variant="outline" size="sm" className="shrink-0 rounded-full" onClick={() => sendMessage(prompt.prompt)} disabled={isLoading}>{prompt.label}</Button>)}</div>}
+
+        <div className="border-t border-border bg-background p-3 safe-area-bottom">
+          <PromptInput onSubmit={(event) => { event.preventDefault(); submit(); }}>
+            <PromptInputTextarea ref={inputRef} value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); submit(); } }} placeholder="Ask for a mood, meaning, or playlist…" disabled={isLoading} />
+            <PromptInputFooter><PromptInputSubmit loading={isLoading} disabled={!input.trim() || isLoading} aria-label="Send message" /></PromptInputFooter>
+          </PromptInput>
         </div>
-      </div>
+      </section>
     </div>
   );
 }
@@ -161,24 +112,5 @@ export function AIChatFAB() {
   const { toggleChat, isOpen, messages } = useAIChat();
   if (isOpen) return null;
   const hasUnread = messages.length > 1 && messages[messages.length - 1].role === 'assistant';
-
-  return (
-    <button
-      onClick={toggleChat}
-      className={cn(
-        "fixed right-4 bottom-36 z-40 w-14 h-14 rounded-full",
-        "bg-gradient-to-br from-primary to-primary/80 text-primary-foreground",
-        "shadow-lg shadow-primary/25",
-        "flex items-center justify-center",
-        "transition-transform hover:scale-105 active:scale-95",
-        "animate-fade-in"
-      )}
-      title="Chat with AI"
-    >
-      <Sparkles className="w-6 h-6" />
-      {hasUnread && (
-        <span className="absolute top-0 right-0 w-3 h-3 bg-green-500 rounded-full border-2 border-background" />
-      )}
-    </button>
-  );
+  return <Button onClick={toggleChat} size="icon" className="fixed bottom-36 right-4 z-40 h-14 w-14 rounded-full shadow-lg animate-fade-in" aria-label="Open The Muse"><AudioWaveform className="h-6 w-6" />{hasUnread && <span className="absolute right-0 top-0 h-3 w-3 rounded-full border-2 border-background bg-primary" />}</Button>;
 }
