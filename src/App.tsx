@@ -39,12 +39,14 @@ import Earnings from "./pages/Earnings";
 import ArtistPortal from "./pages/ArtistPortal";
 import Reels from "./pages/Reels";
 import Albums from "./pages/Albums";
+import MuseThreadPage from "./pages/MuseThreadPage";
 
 const queryClient = new QueryClient();
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
+      <BrowserRouter>
       <ThemeProvider>
         <SettingsProvider>
           <AuthProvider>
@@ -52,7 +54,6 @@ const App = () => (
               <AIChatProvider>
                 <Toaster />
                 <Sonner />
-                <BrowserRouter>
                   <ScrollToTop />
                   <div className="relative min-h-screen bg-background overflow-x-hidden">
                     <OfflineIndicator />
@@ -78,6 +79,7 @@ const App = () => (
                       <Route path="/artist-portal" element={<ArtistPortal />} />
                       <Route path="/reels" element={<Reels />} />
                       <Route path="/albums" element={<Albums />} />
+                      <Route path="/muse/:threadId" element={<MuseThreadPage />} />
                       <Route path="/terms" element={<Terms />} />
                       <Route path="/privacy" element={<Privacy />} />
                       <Route path="*" element={<NotFound />} />
@@ -92,12 +94,12 @@ const App = () => (
                       <AIChatModal />
                     </MediaSessionProvider>
                   </div>
-                </BrowserRouter>
               </AIChatProvider>
             </PlayerProvider>
           </AuthProvider>
         </SettingsProvider>
       </ThemeProvider>
+      </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>
 );

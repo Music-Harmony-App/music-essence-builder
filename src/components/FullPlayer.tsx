@@ -11,6 +11,7 @@ import { useEnsureSongExists } from '@/hooks/useEnsureSongExists';
 import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
 import { Slider } from '@/components/ui/slider';
+import { Button } from '@/components/ui/button';
 import { LyricsDisplay } from '@/components/LyricsDisplay';
 import { CommentsSection } from '@/components/CommentsSection';
 import { SleepTimerModal } from '@/components/SleepTimerModal';
