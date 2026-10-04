@@ -42,6 +42,17 @@ export function AIChatModal() {
     setShowThreads(false);
   };
 
+  const openPlaylist = (playlistId: string) => {
+    closeChat();
+    navigate(`/playlist/${playlistId}`);
+  };
+
+  const startPlaylist = (tracks: Parameters<typeof playPlaylist>[0]) => {
+    playPlaylist(tracks);
+    closeChat();
+    if (window.location.pathname.startsWith('/muse/')) navigate('/');
+  };
+
   if (!isOpen) return null;
 
   return (
@@ -89,8 +100,8 @@ export function AIChatModal() {
                       <div className="min-w-0 flex-1"><p className="truncate font-semibold">{message.playlist.name}</p><p className="text-xs text-muted-foreground">{message.playlist.tracks.length} tracks · Saved to Library</p></div>
                     </div>
                     <div className="flex gap-2 border-t border-border p-2">
-                      <Button className="flex-1" onClick={() => playPlaylist(message.playlist?.tracks || [])}>Play Playlist</Button>
-                      <Button variant="secondary" onClick={() => navigate(`/playlist/${message.playlist?.id}`)}>Open</Button>
+                      <Button className="flex-1" onClick={() => startPlaylist(message.playlist?.tracks || [])}>Play Playlist</Button>
+                      <Button variant="secondary" onClick={() => { if (message.playlist) openPlaylist(message.playlist.id); }}>Open</Button>
                     </div>
                   </div>
                 )}
