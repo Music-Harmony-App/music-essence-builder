@@ -121,11 +121,14 @@ export function AIChatProvider({ children }: { children: ReactNode }) {
     const candidates = await searchCombined(`${title} music`, 20);
     const unique = Array.from(new Map(candidates.map((track) => [track.id, track])).values()).slice(0, 12).map(toSong);
     if (!unique.length) throw new Error('No playable tracks matched that vibe. Try a more specific mood.');
+    const songIds = await Promise.all(unique.map((song) => ensureSong.mutateAsync(song)));
     const { data: playlist, error: playlistError } = await supabase.from('playlists').insert({ name: title, description: `Created by The Muse from: ${request}`, user_id: user.id, is_public: false, cover_url: unique[0]?.albumArt || null }).select('id,name').single();
     if (playlistError) throw playlistError;
-    const songIds = await Promise.all(unique.map((song) => ensureSong.mutateAsync(song)));
     const { error: songsError } = await supabase.from('playlist_songs').insert(songIds.map((songId, position) => ({ playlist_id: playlist.id, song_id: songId, position })));
-    if (songsError) throw songsError;
+    if (songsError) {
+      await supabase.from('playlists').delete().eq('id', playlist.id).eq('user_id', user.id);
+      throw songsError;
+    }
     const assistant: AIMessage = { id: `assistant-${Date.now()}`, role: 'assistant', content: `I built **${playlist.name}** with ${unique.length} tracks and saved it privately to your Library.`, timestamp: new Date(), playlist: { id: playlist.id, name: playlist.name, tracks: unique } };
     setMessages((prev) => [...prev, assistant]);
     await persistMessage(threadId, assistant, playlist.id);

@@ -48,7 +48,7 @@ export function markNotInterested(song: Song) {
   const current = readFeedback();
   const next: RecommendationFeedback = {
     blockedSongIds: Array.from(new Set([...current.blockedSongIds, song.id])),
-    blockedArtists: Array.from(new Set([...current.blockedArtists, song.artist.toLowerCase()])),
+    blockedArtists: Array.from(new Set([...current.blockedArtists, song.artist.toLowerCase().trim()].filter(Boolean))),
   };
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
   window.dispatchEvent(new Event(EVENT_NAME));
@@ -57,7 +57,7 @@ export function markNotInterested(song: Song) {
 export function isBlockedSong(song: Pick<Song, 'id' | 'artist'>, feedback: RecommendationFeedback) {
   const artist = song.artist.toLowerCase();
   return feedback.blockedSongIds.includes(song.id)
-    || feedback.blockedArtists.some((blocked) => artist.includes(blocked));
+    || feedback.blockedArtists.some((blocked) => blocked.length > 0 && artist.includes(blocked));
 }
 
 export function useRecommendationFeedback() {

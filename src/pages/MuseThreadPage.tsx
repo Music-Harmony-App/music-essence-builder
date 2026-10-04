@@ -4,12 +4,12 @@ import { useAIChat } from '@/context/AIChatContext';
 
 export default function MuseThreadPage() {
   const { threadId } = useParams<{ threadId: string }>();
-  const { openChat, selectThread } = useAIChat();
+  const { activeThreadId, openChat, selectThread } = useAIChat();
 
   useEffect(() => {
-    if (threadId) selectThread(threadId);
+    if (threadId && threadId !== activeThreadId) selectThread(threadId);
     openChat();
-  }, [openChat, selectThread, threadId]);
+  }, [activeThreadId, openChat, selectThread, threadId]);
 
   return <main className="min-h-screen bg-background" aria-label="The Muse" />;
 }
