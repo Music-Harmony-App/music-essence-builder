@@ -24,6 +24,11 @@ export function AIChatModal() {
   useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
   useEffect(() => { if (isOpen) window.setTimeout(() => inputRef.current?.focus(), 100); }, [isOpen, activeThreadId, isLoading]);
 
+  const close = () => {
+    closeChat();
+    if (window.location.pathname.startsWith('/muse/')) navigate('/');
+  };
+
   const submit = async () => {
     if (!input.trim() || isLoading) return;
     const value = input;
@@ -44,7 +49,10 @@ export function AIChatModal() {
       <aside className={cn('absolute inset-y-0 left-0 z-20 w-[82%] max-w-xs border-r border-border bg-background p-3 transition-transform md:relative md:translate-x-0', showThreads ? 'translate-x-0' : '-translate-x-full')}>
         <div className="flex items-center justify-between px-2 py-2">
           <p className="text-sm font-semibold">Conversations</p>
-          <Button size="icon" variant="ghost" aria-label="New conversation" onClick={newThread}><Plus /></Button>
+          <div className="flex items-center gap-1">
+            <Button size="icon" variant="ghost" aria-label="New conversation" onClick={() => { newThread(); setShowThreads(false); }}><Plus /></Button>
+            <Button size="icon" variant="ghost" className="md:hidden" aria-label="Close conversation history" onClick={() => setShowThreads(false)}><X /></Button>
+          </div>
         </div>
         <div className="space-y-1 overflow-y-auto">
           {threads.map((thread) => (
@@ -65,7 +73,7 @@ export function AIChatModal() {
           </div>
           <div className="flex items-center gap-1">
             <Button size="icon" variant="ghost" onClick={clearMessages} aria-label="Clear conversation"><Trash2 /></Button>
-            <Button size="icon" variant="ghost" onClick={closeChat} aria-label="Close assistant"><X /></Button>
+            <Button size="icon" variant="ghost" onClick={close} aria-label="Close assistant"><X /></Button>
           </div>
         </header>
 
