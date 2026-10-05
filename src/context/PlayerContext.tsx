@@ -54,6 +54,7 @@ interface PlayerContextType {
   moveInQueue: (fromIndex: number, toIndex: number) => void;
   playFromQueue: (index: number) => void;
   toggleVideoMode: () => void;
+  exitVideoMode: () => void;
   clearError: () => void;
   setSleepTimer: (minutes: number | null) => void;
 }
@@ -328,7 +329,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       if (!playerContainerRef.current) {
         const container = document.createElement('div');
         container.id = 'youtube-player-container';
-        container.style.cssText = 'display:none; position:fixed; inset:0; width:100vw; height:100dvh; z-index:99;';
+        container.style.cssText = 'display:none; position:fixed; top:max(72px, env(safe-area-inset-top)); left:50%; transform:translateX(-50%); width:min(100vw, 960px); aspect-ratio:16/9; z-index:150;';
         document.body.appendChild(container);
         const playerDiv = document.createElement('div');
         playerDiv.id = 'youtube-player';
@@ -351,7 +352,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
               playerFrame.style.width = '100%';
               playerFrame.style.height = '100%';
             }
-            ytPlayerRef.current?.setSize(window.innerWidth, window.innerHeight);
             if (ytPlayerRef.current) ytPlayerRef.current.setVolume(volume);
           },
           onStateChange: handleYtStateChange,
@@ -450,6 +450,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     stopCurrentEngine();
     setActiveEngine(engine);
     activeEngineRef.current = engine;
+    // Licensed audio is always the default. YouTube-only tracks must keep the
+    // official visible player open to comply with YouTube playback rules.
     setIsVideoMode(engine === 'youtube');
     setIsLoading(true);
     setPlayerError(null);
@@ -576,7 +578,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     if (duration) setProgressState((time / duration) * 100);
   }, [duration, activeEngine, isYtReady]);
 
-  const setVolume = (newVolume: number) => setVolumeState(newVolume);
+  const setVolume = (newVolume: number) => setVolumeState(Math.min(100, Math.max(0, newVolume)));
   const toggleShuffle = () => setIsShuffled(prev => !prev);
   const cycleRepeat = () => {
     const modes: ('off' | 'all' | 'one')[] = ['off', 'all', 'one'];
@@ -676,6 +678,22 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     setIsVideoMode(false);
     setCurrentTime(switchTime);
   }, [canToggleVideo, currentSong, currentTime, isPlaying, isYtReady]);
+
+  const exitVideoMode = useCallback(() => {
+    if (!isVideoMode) return;
+    if (canToggleVideo) {
+      toggleVideoMode();
+      return;
+    }
+    ytPlayerRef.current?.pauseVideo();
+    stopYtTimeUpdates();
+    setIsPlaying(false);
+    setIsVideoMode(false);
+    setIsPlayerExpanded(false);
+    setCurrentSong(null);
+    setActiveEngine(null);
+    activeEngineRef.current = null;
+  }, [canToggleVideo, isVideoMode, stopYtTimeUpdates, toggleVideoMode]);
   const clearError = () => setPlayerError(null);
 
   // ========== LISTENING HISTORY + EARNINGS TRACKING ==========
@@ -755,7 +773,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         play, pause, togglePlay, nextSong, prevSong, setProgress, seek,
         setVolume, toggleShuffle, cycleRepeat, expandPlayer, minimizePlayer,
         playSong, playFromJamendo, addToQueue, removeFromQueue, clearQueue,
-        setQueue, moveInQueue, playFromQueue, toggleVideoMode, clearError,
+         setQueue, moveInQueue, playFromQueue, toggleVideoMode, exitVideoMode, clearError,
         setSleepTimer,
       }}
     >
