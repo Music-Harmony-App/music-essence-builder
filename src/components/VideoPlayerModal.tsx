@@ -1,7 +1,7 @@
 import { ChevronDown, Volume2, VolumeX, Play, Pause, SkipBack, SkipForward } from 'lucide-react';
 import { usePlayer } from '@/context/PlayerContext';
 import { Slider } from '@/components/ui/slider';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 
 export function VideoPlayerModal() {
@@ -11,17 +11,7 @@ export function VideoPlayerModal() {
   } = usePlayer();
 
   const [isMuted, setIsMuted] = useState(false);
-  const [showControls, setShowControls] = useState(true);
   const [previousVolume, setPreviousVolume] = useState(volume);
-  const controlsTimeoutRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    if (!isVideoMode) return;
-    const hideControls = () => { if (isPlaying) setShowControls(false); };
-    if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current);
-    controlsTimeoutRef.current = window.setTimeout(hideControls, 3000);
-    return () => { if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current); };
-  }, [isVideoMode, isPlaying, showControls]);
 
   useEffect(() => {
     if (!isVideoMode) return;
@@ -31,8 +21,6 @@ export function VideoPlayerModal() {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isVideoMode]);
-
-  const handleInteraction = () => setShowControls(true);
 
   const handleSeek = (value: number[]) => {
     const newTime = (value[0] / 100) * duration;
@@ -59,13 +47,11 @@ export function VideoPlayerModal() {
   return (
     <div
       className="pointer-events-none fixed inset-0 z-[122] flex flex-col bg-transparent"
-      onMouseMove={handleInteraction}
-      onTouchStart={handleInteraction}
     >
       <div className="flex-1" aria-hidden="true" />
 
       {/* Overlay controls */}
-      <div className={`absolute inset-0 bg-gradient-to-t from-background via-transparent to-background/70 transition-opacity duration-300 ${showControls ? 'opacity-100' : 'opacity-0'}`}>
+      <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-background/70">
         {/* One reliable exit control */}
         <div className="absolute top-0 left-0 right-0 p-4 flex items-center justify-between safe-area-top">
           <Button onClick={handleClose} size="icon" variant="secondary" className="pointer-events-auto rounded-full bg-background/80 backdrop-blur-xl" aria-label="Return to song">

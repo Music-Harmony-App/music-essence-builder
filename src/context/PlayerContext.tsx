@@ -351,7 +351,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
               playerFrame.style.width = '100%';
               playerFrame.style.height = '100%';
             }
-            ytPlayerRef.current?.setSize(window.innerWidth, window.innerHeight);
             if (ytPlayerRef.current) ytPlayerRef.current.setVolume(volume);
           },
           onStateChange: handleYtStateChange,
