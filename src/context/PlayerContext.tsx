@@ -328,7 +328,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       if (!playerContainerRef.current) {
         const container = document.createElement('div');
         container.id = 'youtube-player-container';
-        container.style.cssText = 'display:none; position:fixed; inset:0; width:100vw; height:100dvh; z-index:99;';
+        container.style.cssText = 'display:none; position:fixed; top:max(72px, env(safe-area-inset-top)); left:50%; transform:translateX(-50%); width:min(100vw, 960px); aspect-ratio:16/9; z-index:121;';
         document.body.appendChild(container);
         const playerDiv = document.createElement('div');
         playerDiv.id = 'youtube-player';

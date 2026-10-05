@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 export function VideoPlayerModal() {
   const {
     currentSong, isVideoMode, isPlaying, progress, currentTime, duration,
-    volume, activeEngine, canToggleVideo, toggleVideoMode, togglePlay, seek, setVolume, nextSong, prevSong,
+    volume, toggleVideoMode, togglePlay, seek, setVolume, nextSong, prevSong,
   } = usePlayer();
 
   const [isMuted, setIsMuted] = useState(false);
@@ -54,24 +54,21 @@ export function VideoPlayerModal() {
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  const youtubeId = currentSong?.youtubeId || (currentSong?.id.startsWith('yt-') ? currentSong.id.replace('yt-', '') : null);
-  const isYouTubeTrack = activeEngine === 'youtube' && !!youtubeId;
-
   if (!isVideoMode || !currentSong) return null;
 
   return (
     <div
-      className="fixed inset-0 z-[120] flex flex-col bg-transparent"
+      className="pointer-events-none fixed inset-0 z-[122] flex flex-col bg-transparent"
       onMouseMove={handleInteraction}
       onTouchStart={handleInteraction}
     >
       <div className="flex-1" aria-hidden="true" />
 
       {/* Overlay controls */}
-      <div className={`absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/40 transition-opacity duration-300 ${showControls ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
+      <div className={`absolute inset-0 bg-gradient-to-t from-background via-transparent to-background/70 transition-opacity duration-300 ${showControls ? 'opacity-100' : 'opacity-0'}`}>
         {/* One reliable exit control */}
         <div className="absolute top-0 left-0 right-0 p-4 flex items-center justify-between safe-area-top">
-          <Button onClick={handleClose} size="icon" variant="secondary" className="rounded-full bg-background/80 backdrop-blur-xl" aria-label="Return to song">
+          <Button onClick={handleClose} size="icon" variant="secondary" className="pointer-events-auto rounded-full bg-background/80 backdrop-blur-xl" aria-label="Return to song">
             <ChevronDown className="w-5 h-5" />
           </Button>
           <div className="text-center flex-1 mx-4">
@@ -81,15 +78,8 @@ export function VideoPlayerModal() {
           <div className="w-10" aria-hidden="true" />
         </div>
 
-        {canToggleVideo && (
-          <div className="absolute top-20 left-1/2 -translate-x-1/2 flex items-center rounded-full bg-background/80 p-1 backdrop-blur-xl">
-            <Button type="button" variant="ghost" size="sm" onClick={toggleVideoMode} className="h-8 rounded-full px-4 text-xs">Song</Button>
-            <Button type="button" size="sm" className="h-8 rounded-full px-4 text-xs">Video</Button>
-          </div>
-        )}
-
         {/* Center play/pause */}
-        <div className="absolute inset-0 flex items-center justify-center">
+        <div className="pointer-events-auto absolute inset-x-0 bottom-24 flex items-center justify-center">
           <div className="flex items-center gap-8">
             <Button onClick={prevSong} size="icon" variant="secondary" className="rounded-full bg-background/50" aria-label="Previous"><SkipBack className="w-6 h-6" fill="currentColor" /></Button>
             <Button onClick={togglePlay} size="icon" className="w-16 h-16 rounded-full bg-primary-foreground/90 text-background" aria-label={isPlaying ? 'Pause' : 'Play'}>
@@ -100,7 +90,7 @@ export function VideoPlayerModal() {
         </div>
 
         {/* Bottom controls */}
-        <div className="absolute bottom-0 left-0 right-0 p-4 space-y-3 safe-area-bottom">
+        <div className="pointer-events-auto absolute bottom-0 left-0 right-0 p-4 space-y-3 safe-area-bottom">
           <div className="flex items-center gap-3">
             <span className="text-white/70 text-xs w-10 text-right">{formatTime(currentTime)}</span>
             <Slider value={[progress]} onValueChange={handleSeek} max={100} step={0.1} className="flex-1" />

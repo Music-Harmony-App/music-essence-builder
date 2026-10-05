@@ -58,6 +58,7 @@ export function FullPlayer() {
   const [lyricsPreview, setLyricsPreview] = useState<string[]>([]);
   const [lyricsLoading, setLyricsLoading] = useState(false);
   const [heartPop, setHeartPop] = useState(false);
+  const previousVolumeRef = useRef(volume || 80);
 
   const touchStartX = useRef(0);
   const touchStartY = useRef(0);
@@ -175,8 +176,14 @@ export function FullPlayer() {
   }, [minimizePlayer]);
 
   const handleMuteToggle = () => {
-    if (isMuted) { setVolume(80); setIsMuted(false); }
-    else { setVolume(0); setIsMuted(true); }
+    if (isMuted || volume === 0) {
+      setVolume(previousVolumeRef.current);
+      setIsMuted(false);
+    } else {
+      previousVolumeRef.current = volume;
+      setVolume(0);
+      setIsMuted(true);
+    }
   };
 
   const handleShare = async () => {
@@ -425,7 +432,11 @@ export function FullPlayer() {
           </Button>
           <Slider
             value={[isMuted ? 0 : volume]}
-            onValueChange={(value) => { setVolume(value[0]); setIsMuted(value[0] === 0); }}
+            onValueChange={(value) => {
+              setVolume(value[0]);
+              setIsMuted(value[0] === 0);
+              if (value[0] > 0) previousVolumeRef.current = value[0];
+            }}
             max={100}
             step={1}
             aria-label="Volume"
