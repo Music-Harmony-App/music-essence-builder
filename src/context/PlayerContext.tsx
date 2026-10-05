@@ -450,6 +450,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     stopCurrentEngine();
     setActiveEngine(engine);
     activeEngineRef.current = engine;
+    // Licensed audio is always the default. YouTube-only tracks must keep the
+    // official visible player open to comply with YouTube playback rules.
     setIsVideoMode(engine === 'youtube');
     setIsLoading(true);
     setPlayerError(null);
@@ -576,7 +578,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     if (duration) setProgressState((time / duration) * 100);
   }, [duration, activeEngine, isYtReady]);
 
-  const setVolume = (newVolume: number) => setVolumeState(newVolume);
+  const setVolume = (newVolume: number) => setVolumeState(Math.min(100, Math.max(0, newVolume)));
   const toggleShuffle = () => setIsShuffled(prev => !prev);
   const cycleRepeat = () => {
     const modes: ('off' | 'all' | 'one')[] = ['off', 'all', 'one'];

@@ -210,7 +210,7 @@ export function FullPlayer() {
     }
   };
 
-  if (!isPlayerExpanded || !currentSong) return null;
+  if (!isPlayerExpanded || !currentSong || isVideoMode) return null;
 
   const formatTime = (s: number) => {
     const m = Math.floor(s / 60);
@@ -393,7 +393,7 @@ export function FullPlayer() {
           </button>
         </div>
 
-        {/* ─── Toggle row: Lyrics / Queue / Video / Sleep / Mute ─── */}
+        {/* ─── Toggle row: Lyrics / Queue / Sleep ─── */}
         <div className="flex items-center justify-center gap-3 px-6 pt-2 pb-4 flex-wrap">
           <button
             onClick={() => setShowLyrics(true)}
@@ -417,13 +417,20 @@ export function FullPlayer() {
           >
             <Moon className="w-5 h-5" />
           </button>
-          <button
-            onClick={handleMuteToggle}
-            aria-label="Mute"
-            className="w-10 h-10 rounded-full flex items-center justify-center bg-bg-card text-text-secondary press"
-          >
+        </div>
+
+        <div className="mx-auto mb-4 flex w-[min(20rem,calc(100%-3rem))] items-center gap-3 rounded-full bg-bg-card px-3 py-2">
+          <Button onClick={handleMuteToggle} size="icon" variant="ghost" className="h-8 w-8 rounded-full text-text-secondary" aria-label={isMuted || volume === 0 ? 'Unmute' : 'Mute'}>
             {isMuted || volume === 0 ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
-          </button>
+          </Button>
+          <Slider
+            value={[isMuted ? 0 : volume]}
+            onValueChange={(value) => { setVolume(value[0]); setIsMuted(value[0] === 0); }}
+            max={100}
+            step={1}
+            aria-label="Volume"
+            className="flex-1 [&_[role=slider]]:opacity-100"
+          />
         </div>
 
         {/* ─── Up Next preview ─── */}
