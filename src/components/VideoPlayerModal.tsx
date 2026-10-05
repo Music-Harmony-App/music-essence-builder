@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 export function VideoPlayerModal() {
   const {
     currentSong, isVideoMode, isPlaying, progress, currentTime, duration,
-    volume, toggleVideoMode, togglePlay, seek, setVolume, nextSong, prevSong,
+    volume, exitVideoMode, togglePlay, seek, setVolume, nextSong, prevSong,
   } = usePlayer();
 
   const [isMuted, setIsMuted] = useState(false);
@@ -16,11 +16,11 @@ export function VideoPlayerModal() {
   useEffect(() => {
     if (!isVideoMode) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') toggleVideoMode();
+      if (e.key === 'Escape') exitVideoMode();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isVideoMode, toggleVideoMode]);
+  }, [exitVideoMode, isVideoMode]);
 
   const handleSeek = (value: number[]) => {
     const newTime = (value[0] / 100) * duration;
@@ -33,7 +33,7 @@ export function VideoPlayerModal() {
   };
 
   const handleClose = () => {
-    toggleVideoMode();
+    exitVideoMode();
   };
 
   const formatTime = (seconds: number) => {
@@ -46,7 +46,7 @@ export function VideoPlayerModal() {
 
   return (
     <div
-      className="pointer-events-none fixed inset-0 z-[122] flex flex-col bg-transparent"
+      className="pointer-events-none fixed inset-0 z-[200] flex flex-col bg-transparent"
     >
       <div className="flex-1" aria-hidden="true" />
 
