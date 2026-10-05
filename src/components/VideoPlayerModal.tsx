@@ -16,11 +16,11 @@ export function VideoPlayerModal() {
   useEffect(() => {
     if (!isVideoMode) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') handleClose();
+      if (e.key === 'Escape') toggleVideoMode();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isVideoMode]);
+  }, [isVideoMode, toggleVideoMode]);
 
   const handleSeek = (value: number[]) => {
     const newTime = (value[0] / 100) * duration;
@@ -58,8 +58,8 @@ export function VideoPlayerModal() {
             <ChevronDown className="w-5 h-5" />
           </Button>
           <div className="text-center flex-1 mx-4">
-            <p className="text-primary-foreground text-sm font-medium truncate">{currentSong.title}</p>
-            <p className="text-primary-foreground/70 text-xs truncate">{currentSong.artist}</p>
+            <p className="text-foreground text-sm font-medium truncate">{currentSong.title}</p>
+            <p className="text-muted-foreground text-xs truncate">{currentSong.artist}</p>
           </div>
           <div className="w-10" aria-hidden="true" />
         </div>
@@ -78,9 +78,9 @@ export function VideoPlayerModal() {
         {/* Bottom controls */}
         <div className="pointer-events-auto absolute bottom-0 left-0 right-0 p-4 space-y-3 safe-area-bottom">
           <div className="flex items-center gap-3">
-            <span className="text-white/70 text-xs w-10 text-right">{formatTime(currentTime)}</span>
+            <span className="text-muted-foreground text-xs w-10 text-right">{formatTime(currentTime)}</span>
             <Slider value={[progress]} onValueChange={handleSeek} max={100} step={0.1} className="flex-1" />
-            <span className="text-white/70 text-xs w-10">{formatTime(duration)}</span>
+            <span className="text-muted-foreground text-xs w-10">{formatTime(duration)}</span>
           </div>
           <div className="mx-auto flex w-full max-w-xs items-center gap-3 rounded-full bg-background/70 px-3 py-2 backdrop-blur-xl">
               <Button onClick={toggleMute} size="icon" variant="ghost" className="h-8 w-8 rounded-full" aria-label={isMuted || volume === 0 ? 'Unmute' : 'Mute'}>
@@ -88,7 +88,11 @@ export function VideoPlayerModal() {
               </Button>
               <Slider
                 value={[isMuted ? 0 : volume]}
-                onValueChange={(value) => { setVolume(value[0]); setIsMuted(value[0] === 0); }}
+                onValueChange={(value) => {
+                  setVolume(value[0]);
+                  setIsMuted(value[0] === 0);
+                  if (value[0] > 0) setPreviousVolume(value[0]);
+                }}
                 max={100} step={1} className="flex-1 [&_[role=slider]]:opacity-100"
                 aria-label="Volume"
               />
