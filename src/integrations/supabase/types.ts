@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.1"
   }
   public: {
     Tables: {
@@ -26,6 +26,7 @@ export type Database = {
           user_id: string
           username: string | null
         }
+        ComputedFields: never
         Insert: {
           activity_type?: string
           album_art_url?: string | null
@@ -60,6 +61,7 @@ export type Database = {
           thread_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content?: string
           created_at?: string
@@ -103,6 +105,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -129,6 +132,7 @@ export type Database = {
           release_date: string | null
           title: string
         }
+        ComputedFields: never
         Insert: {
           artist_id?: string | null
           cover_art_url?: string | null
@@ -167,6 +171,7 @@ export type Database = {
           title: string
           type: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -193,6 +198,7 @@ export type Database = {
           updated_at: string
           value: string
         }
+        ComputedFields: never
         Insert: {
           key: string
           updated_at?: string
@@ -212,6 +218,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           artist_name: string
           created_at?: string
@@ -234,6 +241,7 @@ export type Database = {
           jamendo_id: string | null
           name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -257,6 +265,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           comment_id: string
           created_at?: string
@@ -298,6 +307,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string
@@ -346,6 +356,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount_cents?: number
           created_at?: string
@@ -371,6 +382,7 @@ export type Database = {
           song_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           liked_at?: string
@@ -408,6 +420,7 @@ export type Database = {
           song_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           play_duration_seconds?: number
@@ -450,6 +463,7 @@ export type Database = {
           song_ids: string[]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           description?: string | null
           expires_at?: string | null
@@ -490,6 +504,7 @@ export type Database = {
           role: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string | null
           id?: string
@@ -540,6 +555,7 @@ export type Database = {
           position: number
           song_id: string
         }
+        ComputedFields: never
         Insert: {
           added_at?: string
           id?: string
@@ -582,6 +598,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cover_url?: string | null
           created_at?: string
@@ -621,6 +638,7 @@ export type Database = {
           user_id: string
           username: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -653,6 +671,7 @@ export type Database = {
           uploader_user_id: string | null
           youtube_id: string | null
         }
+        ComputedFields: never
         Insert: {
           album_art_url?: string | null
           album_id?: string | null
@@ -705,6 +724,7 @@ export type Database = {
           reason: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           flag_type?: string
@@ -730,6 +750,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -760,6 +781,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           album_name?: string | null
           audio_url: string
@@ -799,6 +821,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           balance_cents?: number
           currency?: string
@@ -824,6 +847,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           account_number?: string | null
           amount_cents: number
