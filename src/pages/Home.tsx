@@ -11,7 +11,7 @@ import { searchTracks as searchTracksJamendo } from '@/services/jamendoApi';
 import { useQuery } from '@tanstack/react-query';
 import {
   Search, ChevronRight, Play, Pause, MoreVertical, DollarSign,
-  Sparkles, Music, Plus, User as UserIcon, Bell, Cast, Brain,
+  Sparkles, Music, Plus, User as UserIcon, Bell, Brain,
 } from 'lucide-react';
 import { Song } from '@/types/music';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -342,13 +342,6 @@ export default function Home() {
             </button>
             <div className="flex items-center gap-1">
               <IOSInstallButton />
-              <button
-                onClick={() => toast.info('No cast device nearby')}
-                aria-label="Cast"
-                className="w-10 h-10 rounded-full flex items-center justify-center press hover:bg-white/5"
-              >
-                <Cast className="w-[20px] h-[20px] text-text-primary" />
-              </button>
               <button
                 onClick={() => navigate('/search')}
                 aria-label="Search"

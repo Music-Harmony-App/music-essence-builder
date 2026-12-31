@@ -8,6 +8,20 @@ export interface CombinedSong extends FormattedSong {
   jamendoAudioUrl?: string;
 }
 
+function normalizeTrackPart(value: string | undefined) {
+  return (value || '').toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/\s+/g, ' ');
+}
+
+export function dedupeCombinedTracks<T extends Pick<FormattedSong, 'title' | 'artist'>>(primary: T[], secondary: T[]) {
+  const seen = new Set(primary.map((song) => `${normalizeTrackPart(song.title)}::${normalizeTrackPart(song.artist)}`));
+  return secondary.filter((song) => {
+    const key = `${normalizeTrackPart(song.title)}::${normalizeTrackPart(song.artist)}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 /**
  * Get popular tracks from both YouTube and Jamendo
  * YouTube provides the music videos, Jamendo provides free streamable audio
@@ -27,9 +41,8 @@ export async function getCombinedPopular(limit = 20): Promise<CombinedSong[]> {
 
   // Add Jamendo songs that don't duplicate YouTube results
   if (jamendoSongs.status === 'fulfilled') {
-    const existingTitles = new Set(results.map(s => s.title.toLowerCase()));
-    for (const s of jamendoSongs.value) {
-      if (!existingTitles.has(s.title.toLowerCase())) {
+    for (const s of dedupeCombinedTracks(results, jamendoSongs.value)) {
+      {
         results.push({
           ...s,
           source: 'jamendo' as const,
@@ -58,9 +71,8 @@ export async function searchCombined(query: string, limit = 20): Promise<Combine
   }
 
   if (jamendoSongs.status === 'fulfilled') {
-    const existingTitles = new Set(results.map(s => s.title.toLowerCase()));
-    for (const s of jamendoSongs.value) {
-      if (!existingTitles.has(s.title.toLowerCase())) {
+    for (const s of dedupeCombinedTracks(results, jamendoSongs.value)) {
+      {
         results.push({
           ...s,
           source: 'jamendo' as const,
@@ -89,9 +101,8 @@ export async function getCombinedByTag(tag: string, limit = 20): Promise<Combine
   }
 
   if (jamendoSongs.status === 'fulfilled') {
-    const existingTitles = new Set(results.map(s => s.title.toLowerCase()));
-    for (const s of jamendoSongs.value) {
-      if (!existingTitles.has(s.title.toLowerCase())) {
+    for (const s of dedupeCombinedTracks(results, jamendoSongs.value)) {
+      {
         results.push({
           ...s,
           source: 'jamendo' as const,
@@ -120,9 +131,8 @@ export async function getCombinedNewReleases(limit = 20): Promise<CombinedSong[]
   }
 
   if (jamendoSongs.status === 'fulfilled') {
-    const existingTitles = new Set(results.map(s => s.title.toLowerCase()));
-    for (const s of jamendoSongs.value) {
-      if (!existingTitles.has(s.title.toLowerCase())) {
+    for (const s of dedupeCombinedTracks(results, jamendoSongs.value)) {
+      {
         results.push({
           ...s,
           source: 'jamendo' as const,

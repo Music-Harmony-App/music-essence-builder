@@ -5,7 +5,6 @@ import { SongRow } from '@/components/SongRow';
 import { CreatePlaylistModal } from '@/components/CreatePlaylistModal';
 import { PendingInvites } from '@/components/PendingInvites';
 import { AIPlaylistCoverDialog } from '@/components/AIPlaylistCoverDialog';
-import { ImportMusicDialog } from '@/components/ImportMusicDialog';
 import { CollaboratorDialog } from '@/components/CollaboratorDialog';
 import { BlendPlaylistDialog } from '@/components/BlendPlaylistDialog';
 import { LocalAudioImport } from '@/components/LocalAudioImport';
@@ -18,7 +17,7 @@ import { usePlayer } from '@/context/PlayerContext';
 import { SongRowSkeleton } from '@/components/SkeletonLoaders';
 import {
   Heart, ListMusic, Music, Plus, LogIn, Play, MoreVertical,
-  Clock, Search, ThumbsUp, Shuffle, FolderOpen, Import, Users,
+  Clock, Search, ThumbsUp, Shuffle, FolderOpen, Users,
   Grid3X3, List,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -31,7 +30,6 @@ export default function Library() {
   const navigate = useNavigate();
   const { playSong, setQueue } = usePlayer();
   const [showCreatePlaylist, setShowCreatePlaylist] = useState(false);
-  const [showImportMusic, setShowImportMusic] = useState(false);
   const [showAICover, setShowAICover] = useState<{ id: string; name: string } | null>(null);
   const [activeTab, setActiveTab] = useState('Playlists');
   const [layoutMode, setLayoutMode] = useState<'grid' | 'list'>('grid');
@@ -294,11 +292,6 @@ export default function Library() {
                 <FolderOpen className="w-4 h-4" />Local Files
               </button>
             } />
-            <button onClick={() => { hapticPress(); setShowNewMenu(false); setShowImportMusic(true); }}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-card border border-border text-foreground text-sm font-medium active:scale-95"
-              style={{ boxShadow: 'var(--shadow-md)' }}>
-              <Import className="w-4 h-4" />Import
-            </button>
           </div>
         )}
         <button onClick={() => { hapticPress(); setShowNewMenu(!showNewMenu); }}
@@ -311,7 +304,6 @@ export default function Library() {
       {showNewMenu && <div className="fixed inset-0 z-20" onClick={() => setShowNewMenu(false)} />}
 
       <CreatePlaylistModal isOpen={showCreatePlaylist} onClose={() => setShowCreatePlaylist(false)} />
-      <ImportMusicDialog isOpen={showImportMusic} onClose={() => setShowImportMusic(false)} />
       {showAICover && (
         <AIPlaylistCoverDialog isOpen={true} onClose={() => setShowAICover(null)}
           playlistId={showAICover.id} playlistName={showAICover.name} />

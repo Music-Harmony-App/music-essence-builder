@@ -27,7 +27,7 @@ export function BottomNav() {
 
   return (
     <nav
-      className="fixed left-0 right-0 bottom-0 z-[100] border-t border-border/40 bg-background/90 backdrop-blur-xl md:hidden"
+      className="fixed left-0 right-0 bottom-0 z-[100] border-t border-white/5 bg-background/90 backdrop-blur-xl md:hidden"
       role="navigation"
       aria-label="Primary"
     >

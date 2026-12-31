@@ -11,6 +11,10 @@ interface RecommendationFeedback {
 
 const EMPTY_FEEDBACK: RecommendationFeedback = { blockedSongIds: [], blockedArtists: [] };
 
+function normalizeArtistName(value: string) {
+  return value.toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/\s+/g, ' ');
+}
+
 function readFeedback(): RecommendationFeedback {
   if (typeof window === 'undefined') return EMPTY_FEEDBACK;
   try {
@@ -48,16 +52,16 @@ export function markNotInterested(song: Song) {
   const current = readFeedback();
   const next: RecommendationFeedback = {
     blockedSongIds: Array.from(new Set([...current.blockedSongIds, song.id])),
-    blockedArtists: Array.from(new Set([...current.blockedArtists, song.artist.toLowerCase().trim()].filter(Boolean))),
+    blockedArtists: Array.from(new Set([...current.blockedArtists, normalizeArtistName(song.artist)].filter(Boolean))),
   };
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
   window.dispatchEvent(new Event(EVENT_NAME));
 }
 
 export function isBlockedSong(song: Pick<Song, 'id' | 'artist'>, feedback: RecommendationFeedback) {
-  const artist = song.artist.toLowerCase();
+  const artist = normalizeArtistName(song.artist);
   return feedback.blockedSongIds.includes(song.id)
-    || feedback.blockedArtists.some((blocked) => blocked.length > 0 && artist.includes(blocked));
+    || feedback.blockedArtists.some((blocked) => blocked.length > 0 && artist === normalizeArtistName(blocked));
 }
 
 export function useRecommendationFeedback() {

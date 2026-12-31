@@ -16,8 +16,6 @@ export default function Earnings() {
   const [withdrawals, setWithdrawals] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [withdrawAmount, setWithdrawAmount] = useState('');
-  const [bankName, setBankName] = useState('');
-  const [accountNumber, setAccountNumber] = useState('');
   const [showWithdrawForm, setShowWithdrawForm] = useState(false);
 
   useEffect(() => {
@@ -53,20 +51,14 @@ export default function Earnings() {
     const cents = Math.round(parseFloat(withdrawAmount) * 100);
     if (isNaN(cents) || cents < 100) { toast.error('Minimum withdrawal is $1.00'); return; }
     if (cents > wallet.balance_cents) { toast.error('Insufficient balance'); return; }
-    if (!bankName.trim() || !accountNumber.trim()) { toast.error('Bank details required'); return; }
-
     const { error } = await supabase.from('withdrawal_requests').insert({
       user_id: user.id,
       amount_cents: cents,
-      bank_name: bankName,
-      account_number: accountNumber,
     });
     if (error) { toast.error(error.message); return; }
-    toast.success('Withdrawal request submitted! We\'ll process it within 24 hours.');
+    toast.success('Withdrawal request sent for manual review.');
     setShowWithdrawForm(false);
     setWithdrawAmount('');
-    setBankName('');
-    setAccountNumber('');
     loadEarningsData();
   };
 
@@ -107,7 +99,7 @@ export default function Earnings() {
             <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Your Balance</span>
           </div>
           <p className="text-4xl font-extrabold text-foreground mt-2">${balanceDollars}</p>
-          <p className="text-xs text-muted-foreground mt-1">USD • Converted to local currency on withdrawal</p>
+            <p className="text-xs text-muted-foreground mt-1">USD balance • payouts require manual review</p>
           <div className="flex gap-2 mt-4">
             <Button
               onClick={() => setShowWithdrawForm(!showWithdrawForm)}
@@ -125,12 +117,10 @@ export default function Earnings() {
         {/* Withdraw Form */}
         {showWithdrawForm && (
           <div className="rounded-2xl bg-card border border-border p-5 space-y-3">
-            <h3 className="text-sm font-bold text-foreground">Withdraw to Bank</h3>
+            <h3 className="text-sm font-bold text-foreground">Request payout review</h3>
             <Input placeholder="Amount in USD (min $1.00)" value={withdrawAmount} onChange={e => setWithdrawAmount(e.target.value)} type="number" step="0.01" min="1" className="rounded-xl" />
-            <Input placeholder="Bank Name" value={bankName} onChange={e => setBankName(e.target.value)} className="rounded-xl" />
-            <Input placeholder="Account Number" value={accountNumber} onChange={e => setAccountNumber(e.target.value)} className="rounded-xl" />
-            <p className="text-[10px] text-muted-foreground">Processed via Paystack within 24 hours. Converted to your local currency.</p>
-            <Button onClick={handleWithdraw} className="w-full rounded-xl">Submit Withdrawal</Button>
+            <p className="text-xs text-muted-foreground">This submits a request for admin review. No automatic transfer or payout provider is connected.</p>
+            <Button onClick={handleWithdraw} className="w-full rounded-xl">Submit review request</Button>
           </div>
         )}
 
@@ -154,7 +144,7 @@ export default function Earnings() {
           <ul className="text-xs text-muted-foreground space-y-1.5">
             <li>🎧 <strong>Listen to music</strong> — earn micro-rewards per stream</li>
             <li>🎵 <strong>Upload your music</strong> — earn when others stream it</li>
-            <li>💸 <strong>Cash out</strong> — withdraw to your bank anytime (min $1.00)</li>
+            <li>💸 <strong>Request a payout review</strong> — requests are reviewed manually; transfers are not automated.</li>
           </ul>
         </div>
 
